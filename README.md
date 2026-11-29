@@ -4,17 +4,12 @@ A small personal MCP server (Node/TypeScript, Express + `@modelcontextprotocol/s
 running on `zaz-astra`, exposed over Tailscale Funnel. Stateless: a fresh server +
 transport per request.
 
-## Tools (11)
+## Tools (12)
 
 - **`ask_panel`** — ask one or more models concurrently and get raw, labeled
   answers back to synthesize yourself (or omit `specs` for classifier auto-routing).
   Per-spec backend (`grok` | `neon` | `sol` | `sonnet`; stale `argon`/`gemini`/`openai`/`opus` aliases remap safely), web grounding (`neon`),
   lens, `model_slug`. One spec failing doesn't fail the others.
-- **`grok_x_search`** — *(soft-deprecated 2026-11-15)* previously citations-first live X
-  search (xAI `/responses` + `x_search`); standalone tool culled in 2026-08 and
-  Grok live-X grounding soft-deprecated in 2026-11-15 when Grok switched to OpenRouter
-  (`x-ai/grok-4.7`). Use `ask_panel` with `model: "neon", grounded: true` or
-  `research_fanout` for live web search.
 - **`research_fanout`** — multi-leg evidence/web fanout (`google/gemini-4-hydrogen` at medium effort).
 - **`get_odds`** — live prediction-market odds. Defaults: Polymarket + Kalshi (real money). Optional sources: Manifold (play-money mana), Metaculus (community forecast, forecaster count), and PredictIt (real money; no published volume).
 - **`get_news_digest`** — on-demand, *compressed* read of a curated RSS feed list
@@ -28,7 +23,11 @@ transport per request.
 - **`standing_todo_add`** — add-only signed park onto the open work board.
 - **`personal_memory_sync`** — tier-1 personal memory sync helper.
 
-Plus the `lenses://frames` resource (analytical frames, live-read from `lenses.md`).
+- **`get_operator_context`** — read-only access to operator rules, agent guidance, and open standing todos.
+
+Resources: `memory://index`, `lenses://frames`, `operator://rules`, `operator://agents`, `operator://claude`, and `todos://open`.
+
+The retired `grok_x_search` tool is not exposed. For live web evidence, use grounded Neon in `ask_panel` or `research_fanout`.
 
 ## Configuration
 
@@ -102,8 +101,7 @@ Two unknowns were gated before flipping the default to `openrouter`:
   So grounded Gemini also routes through OpenRouter; no direct-path fallback was
   needed.
 
-Note: OpenRouter's floating-alias API slug carries a literal `~` prefix
-(`~google/gemini-pro-latest`); the un-prefixed form returns HTTP 400.
+The Gemini pins above are unprefixed OpenRouter slugs. The floating aliases `~openai/gpt-sol-latest` and `~anthropic/claude-sonnet-latest` retain the literal `~`.
 
 ## News digest (`get_news_digest`)
 
