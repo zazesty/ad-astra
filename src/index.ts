@@ -13,7 +13,7 @@ import { registerMemoryTools, loadMemoryIndexRaw } from "./memory.js";
 import { loadLensesRaw } from "./lenses.js";
 import { registerGetMetrics } from "./metrics.js";
 import { registerResearchFanout } from "./researchFanout.js";
-import { registerStandingTodoAdd } from "./standingTodo.js";
+import { registerStandingTodoAdd, registerStandingTodoUpdate } from "./standingTodo.js";
 import { registerPersonalMemorySync } from "./personalMemorySync.js";
 import { registerOperatorContext } from "./operatorContext.js";
 import {
@@ -125,6 +125,7 @@ export function buildServer(
   registerMemoryTools(server);
   registerGetMetrics(server);
   registerStandingTodoAdd(server);
+  registerStandingTodoUpdate(server);
   registerPersonalMemorySync(server);
   registerOperatorContext(server);
   registerResearchFanout(server, {

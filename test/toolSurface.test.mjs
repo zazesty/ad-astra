@@ -124,6 +124,11 @@ try {
       byName.standing_todo_add?.annotations?.destructiveHint === false,
   );
   check(
+    "standing_todo_update stays non-read-only & non-destructive",
+    byName.standing_todo_update?.annotations?.readOnlyHint === false &&
+      byName.standing_todo_update?.annotations?.destructiveHint === false,
+  );
+  check(
     "memory_upsert stays non-read-only & destructiveHint=true",
     byName.memory_upsert?.annotations?.readOnlyHint === false &&
       byName.memory_upsert?.annotations?.destructiveHint === true,

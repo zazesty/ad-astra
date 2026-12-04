@@ -236,7 +236,7 @@ export function registerOperatorContext(server: any) {
           "standing todos (read-only) so remote CLI or chat agents inherit rules and active work without local file " +
           "syncing. Defaults to section='all'; pass 'manifest' for file sizes/open count without bodies, or a single " +
           "section ('operator', 'agents', 'claude', 'todos'). Open items only (completed todos are omitted). Use " +
-          "standing_todo_add to park new open work and memory_* for durable KB facts.",
+          "standing_todo_add to park new open work, standing_todo_update to append notes or patch an existing open todo, and memory_* for durable KB facts.",
       inputSchema: {
         section: z
           .enum(CONTEXT_SECTIONS)
