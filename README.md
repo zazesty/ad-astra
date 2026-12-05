@@ -4,7 +4,7 @@ A small personal MCP server (Node/TypeScript, Express + `@modelcontextprotocol/s
 running on `zaz-astra`, exposed over Tailscale Funnel. Stateless: a fresh server +
 transport per request.
 
-## Tools (12)
+## Tools (13)
 
 - **`ask_panel`** — ask one or more models concurrently and get raw, labeled
   answers back to synthesize yourself (or omit `specs` for classifier auto-routing).
@@ -21,6 +21,7 @@ transport per request.
 - **`get_metrics`** — latency/spend/telemetry summary over logged tool calls.
 - **`memory_search` / `memory_retrieve` / `memory_upsert` / `memory_list`** — shared `/root/memory` KB tools (`memory://index` resource).
 - **`standing_todo_add`** — add-only signed park onto the open work board.
+- **`standing_todo_update`** — append a timestamped note or update `next`, `priority`, or `blocked_on` on an open standing todo.
 - **`personal_memory_sync`** — tier-1 personal memory sync helper.
 
 - **`get_operator_context`** — read-only access to operator rules, agent guidance, and open standing todos.
