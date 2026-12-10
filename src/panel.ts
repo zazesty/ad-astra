@@ -611,6 +611,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
                 citations: Array.isArray(r.citations) ? r.citations.filter((c): c is string => typeof c === "string") : undefined,
               })),
               { startedAt: panelT0, outerMs: budgetProfile.panelOuterMs },
+              opts.callerFamily,
             );
             const body = recovery_note ? { recovery_note, answer } : { answer };
             return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }] };

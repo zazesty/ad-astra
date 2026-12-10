@@ -358,20 +358,15 @@ export async function callOpenRouter(
   if (opts.temperature !== undefined) body.temperature = opts.temperature;
   if (opts.response_format) body.response_format = opts.response_format;
   if (opts.models?.length) body.models = opts.models;
-  // engine:"native" = the model's built-in Google Search grounding through the
-  // gateway (same index/sources as the direct path). Never Exa. Gemini only.
+  // engine:"native" = Gemini's built-in Google Search grounding through the
+  // gateway (same index/sources as the direct path). Non-Gemini grounded seats
+  // (e.g., Google-caller force_grounding via gpt-sol) use OR's web plugin.
   if (opts.fusion_preset) {
     body.plugins = [{ id: "fusion", preset: opts.fusion_preset }];
   } else if (opts.grounded && isGemini) {
     body.plugins = [{ id: "web", engine: "native" }];
   } else if (opts.grounded) {
-    // Fail-loud, not fail-silent: a grounded request on a non-gemini slug would
-    // quietly run ungrounded otherwise (OR has no native web plugin for Grok).
-    console.error(
-      `[callOpenRouter] WARNING grounded requested on non-gemini slug ${model} — ` +
-        `web plugin NOT attached (OR serves it as plain chat). Use a grok-direct ` +
-        `x_search seat or a gemini grounded seat instead.`,
-    );
+    body.plugins = [{ id: "web" }];
   }
   if (opts.tool_choice) body.tool_choice = opts.tool_choice;
 

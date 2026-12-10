@@ -7,6 +7,7 @@ import {
   capEffort,
   buildRoutePlan,
   assemble,
+  synthesizeJudgeSlug,
   FUSION_MODEL_SLUG,
   DEFAULT_FUSION_PRESET,
 } from "../build/oracleEngine.js";
@@ -416,6 +417,56 @@ console.log("\nUnit: assemble — REALIZED capability flags (route reflects what
   const grounded = seats.find((s) => s.id === "gemini-grounded");
   const resp = await assemble({}, route, [{ seat: grounded, status: "ok", text: "t", citations: ["c"] }], {}, false);
   ok(resp.route.used_grounding === true, "ok grounded seat → used_grounding stays true");
+}
+
+console.log("\nUnit: caller_family=google never seats Neon (auto grounding & force_grounding)");
+{
+  const sAuto = buildSlots(C({ needs_grounding: true, suggested_panel_n: 3 }), { caller_family: "google" });
+  ok(sAuto.length === 3, "google + needs_grounding keeps 3 seats");
+  ok(!sAuto.some((x) => /gemini|neon/i.test(x.model_slug)), "google + needs_grounding never seats Gemini/Neon");
+  ok(!sAuto.some((x) => x.grounded), "google + classifier-only needs_grounding drops auto grounded seat");
+  ok(/grok/i.test(sAuto[0].model_slug) && /sonnet|claude/i.test(sAuto[1].model_slug) && /gpt/i.test(sAuto[2].model_slug), "google + needs_grounding fills grok → sonnet → gpt");
+
+  const sForced = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "google", force_grounding: true });
+  ok(sForced.length === 3, "google + force_grounding keeps 3 seats");
+  ok(sForced[0].id === "gpt-grounded" && sForced[0].grounded === true && /gpt/i.test(sForced[0].model_slug), "google + force_grounding seats gpt-grounded (non-Gemini)");
+  ok(!sForced.some((x) => /gemini|neon/i.test(x.model_slug)), "google + force_grounding never seats Gemini/Neon");
+}
+
+console.log("\nUnit: synthesizeJudgeSlug — first in line for second perspectives");
+{
+  ok(/sonnet|claude/i.test(synthesizeJudgeSlug("grok")), "grok caller judge → sonnet");
+  ok(/grok/i.test(synthesizeJudgeSlug("claude")), "claude caller judge → grok");
+  ok(/grok/i.test(synthesizeJudgeSlug("openai")), "openai caller judge → grok");
+  ok(/grok/i.test(synthesizeJudgeSlug("google")), "google caller judge → grok");
+  ok(/gemini-4-neon/i.test(synthesizeJudgeSlug("unknown")), "unknown caller judge → neon fallback");
+
+  const realFetch = globalThis.fetch;
+  const models = [];
+  globalThis.fetch = async (_url, init) => {
+    models.push(JSON.parse(init.body).model);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ choices: [{ message: { content: "MERGED" } }] }),
+      text: async () => "",
+    };
+  };
+  try {
+    const s1 = { id: "reason-0", provider: "openrouter", model_slug: "x-ai/grok-4.7", lens: "default", reasoning_effort: "medium" };
+    const s2 = { id: "reason-1", provider: "openrouter", model_slug: "~anthropic/claude-sonnet-latest", lens: "default", reasoning_effort: "medium" };
+    const route = { mode: "panel", models: [s1.model_slug, s2.model_slug], lens: "default", reasoning_effort: "medium", used_x_search: false, used_grounding: false, panel_n: 2, source: "override", classifier_model: null, rationale: "r" };
+    const results = [
+      { seat: s1, status: "ok", text: "a1" },
+      { seat: s2, status: "ok", text: "a2" },
+    ];
+    await assemble({ openrouterApiKey: "test-key" }, route, results, { synthesize: true, caller_family: "google" }, false);
+    await assemble({ openrouterApiKey: "test-key" }, route, results, { synthesize: true, caller_family: "grok" }, false);
+    ok(/grok/i.test(models[0]), "assemble synthesize with caller_family=google uses grok judge (not neon)");
+    ok(/sonnet|claude/i.test(models[1]), "assemble synthesize with caller_family=grok uses sonnet judge");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 }
 
 console.log("\nUnit: assemble — recovery_note when OR dies and Grok recovers");

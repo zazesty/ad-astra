@@ -344,24 +344,44 @@ export function buildSlots(c: Classification, ov: OracleOverrides = {}): Seat[] 
     return capEffort(standingDefault, ov.max_effort);
   };
   const seats: Seat[] = [];
+  const caller = resolveCallerFamily(ov);
 
   // capability seats — native tools, never routed through `auto`.
   // grok_x_search / force_x is soft-deprecated (Grok routes via OR without
-  // native X search): warn + fall back to grounded Gemini web search.
+  // native X search): warn + fall back to grounded web search.
   if (c.needs_x || ov.force_x) {
     console.error(
-      "[ask_oracle] DEPRECATED: grok_x_search / force_x is soft-deprecated; routing to grounded Gemini web search instead.",
+      "[ask_oracle] DEPRECATED: grok_x_search / force_x is soft-deprecated; routing to grounded web search instead.",
     );
   }
-  if (c.needs_grounding || ov.force_grounding || c.needs_x || ov.force_x) {
-    seats.push({
-      id: "gemini-grounded",
-      provider: "openrouter",
-      model_slug: GEMINI_PRO_SLUG,
-      lens,
-      reasoning_effort: effortFor(GEMINI_PRO_SLUG),
-      grounded: true,
-    });
+  const wantsGrounding = Boolean(c.needs_grounding || ov.force_grounding || c.needs_x || ov.force_x);
+  const explicitGrounding = Boolean(ov.force_grounding || ov.force_x);
+  if (wantsGrounding) {
+    if (caller === "google") {
+      // Google/Gemini callers already have native Google Search in their host
+      // session. Suppress classifier-only auto grounding so Neon never calls
+      // Neon; if grounding is explicitly forced, seat a non-Gemini web-grounded
+      // seat (GPT via OR web plugin) instead of Neon.
+      if (explicitGrounding) {
+        seats.push({
+          id: "gpt-grounded",
+          provider: "openrouter",
+          model_slug: GPT_SLUG,
+          lens,
+          reasoning_effort: effortFor(GPT_SLUG),
+          grounded: true,
+        });
+      }
+    } else {
+      seats.push({
+        id: "gemini-grounded",
+        provider: "openrouter",
+        model_slug: GEMINI_PRO_SLUG,
+        lens,
+        reasoning_effort: effortFor(GEMINI_PRO_SLUG),
+        grounded: true,
+      });
+    }
   }
   // Fusion engine: one OR Fusion seat replaces the reasoning pool (§6a). Capability
   // seats above are kept; panel_size / exclude_family are ignored on this path.
@@ -393,7 +413,6 @@ export function buildSlots(c: Classification, ov: OracleOverrides = {}): Seat[] 
   // grok-direct, for tests only.
   // n=1 without that flag keeps cheap openrouter/auto-beta.
   const fullCrossFamily = ov.exclude_family === "none" || ov.exclude_family === "off";
-  const caller = resolveCallerFamily(ov);
   const pool = fullCrossFamily
     ? target >= 2
       ? panelFillPool(seats)
@@ -549,10 +568,14 @@ async function groundedWithFailover(
     );
     throw e;
   };
+  const isGeminiSeat = /gemini/i.test(s.model_slug);
   try {
-    const r = await groundedWithRetry(orOnce, s.id, "or-native", attemptBudget);
+    const r = await groundedWithRetry(orOnce, s.id, isGeminiSeat ? "or-native" : "or-web", attemptBudget);
     return { ...r, transport: "or", failover_fired: false };
   } catch (e) {
+    // Non-Gemini grounded seats (e.g., Google-caller force_grounding via GPT)
+    // must NEVER fail over to direct-gemini.
+    if (!isGeminiSeat) throw e;
     const groundingMiss =
       e instanceof Error && e.message.includes("grounding_fired:false");
     if (groundingMiss) {
@@ -806,6 +829,14 @@ function recordOracleMetrics(
   }
 }
 
+/** Judge model for synthesize:true — whoever is first in line for second
+ *  perspectives for the caller family (e.g., Grok → Sonnet, Claude/OpenAI/Google → Grok).
+ *  Unknown callers fall back to gemini-4-neon at low effort. */
+export function synthesizeJudgeSlug(caller: CallerFamily = "unknown"): string {
+  if (caller === "unknown") return GEMINI_PRO_SLUG;
+  return patternForCaller(caller)[0];
+}
+
 // ── §6 assemble ───────────────────────────────────────────────────────────────
 async function synthesize(
   deps: OracleDeps,
@@ -813,6 +844,7 @@ async function synthesize(
   oks: SlotResult[],
   oracleT0?: number,
   outerMs?: number,
+  callerFamily?: CallerFamily,
 ): Promise<string> {
   const blocks = oks
     .map((r) => `## ${r.seat.id}\n${r.text}${r.citations?.length ? `\n\nSources:\n${r.citations.join("\n")}` : ""}`)
@@ -821,13 +853,7 @@ async function synthesize(
     "You are a synthesizer. Merge the labeled model answers below into ONE coherent answer. " +
     "State points of agreement plainly; surface genuine disagreements explicitly rather than averaging them away; " +
     "preserve citations. Do not mention that you are merging multiple sources.";
-  // Judge is PINNED to gemini-4-neon at low effort (2026-11-19): synthesis is a
-  // fixed, well-defined merge task that runs sequentially inside the remaining
-  // outer budget (50s chat / 110s CLI); medium ran 39.5s p90 and starved the
-  // chat window. (NB: deliberately NOT openrouter/auto-beta or openrouter/fusion.)
-  // Judge runs through the same OR→direct failover as reasoning seats — synthesize
-  // is the headless path (synthesize:true), so it must survive an OR outage rather
-  // than hard-error. GEMINI_PRO_SLUG is gemini → fails over to direct-gemini.
+  const judgeSlug = synthesizeJudgeSlug(callerFamily ?? "unknown");
   const profile = oracleBudget(deps);
   const t0 = Date.now();
   const outer = outerMs ?? profile.oracleOuterMs;
@@ -837,7 +863,7 @@ async function synthesize(
   if (budgetMs < MIN_NEXT_ATTEMPT_MS) {
     throw new Error("synthesize skipped, outer budget exhausted");
   }
-  const r = await orReasoningWithFailover(deps, GEMINI_PRO_SLUG, blocks, {
+  const r = await orReasoningWithFailover(deps, judgeSlug, blocks, {
     system,
     reasoning_effort: "low",
   }, { startedAt: t0, budgetMs });
@@ -849,12 +875,13 @@ export async function judgeLabeledAnswers(
   deps: OracleDeps,
   parts: { id: string; text: string; citations?: string[] }[],
   clock?: { startedAt: number; outerMs: number },
+  callerFamily?: CallerFamily,
 ): Promise<string> {
   const oks: SlotResult[] = parts.map((p) => ({
     seat: {
       id: p.id,
       provider: "openrouter",
-      model_slug: GEMINI_PRO_SLUG,
+      model_slug: synthesizeJudgeSlug(callerFamily ?? "unknown"),
       lens: "default",
       reasoning_effort: "low",
     },
@@ -874,7 +901,7 @@ export async function judgeLabeledAnswers(
     classifier_model: null,
     rationale: "panel synthesize",
   };
-  return synthesize(deps, route, oks, clock?.startedAt, clock?.outerMs);
+  return synthesize(deps, route, oks, clock?.startedAt, clock?.outerMs, callerFamily);
 }
 
 export async function assemble(
@@ -944,7 +971,9 @@ export async function assemble(
     if (oks.length === 1 && oks[0].seat.id === "fusion") {
       resp.answer = oks[0].text!;
     } else {
-      resp.answer = oks.length ? await synthesize(deps, route, oks, oracleT0) : "(no seat returned a usable answer)";
+      resp.answer = oks.length
+        ? await synthesize(deps, route, oks, oracleT0, undefined, resolveCallerFamily(ov))
+        : "(no seat returned a usable answer)";
     }
   } else {
     resp.raw = oks.map((r) => ({
