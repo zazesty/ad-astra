@@ -45,6 +45,9 @@ All config is via environment variables in `/etc/grok-mcp.env` (template:
 
 ## Gemini transport: OpenRouter (BYOK, default) vs direct
 
+
+Panel synthesis uses the first second-opinion model for the caller family (Grok callers → Sonnet; Claude, OpenAI, and Google callers → Grok; unknown → Neon). Google callers skip automatic Neon grounding; explicitly forced grounding uses a non-Gemini web-grounded seat.
+
 `ask_panel`'s **neon** specs can reach Google two ways, chosen by
 `GEMINI_TRANSPORT`. **External behavior of `ask_panel` is identical either way** —
 same signature, same per-spec controls, same output shape. Only the transport
@@ -57,7 +60,7 @@ for Gemini changes. Grok (`x-ai/grok-4.7`) always routes via OpenRouter.
   (Settings → Integrations) so `google/*` calls route through it and bill your AI
   Studio credits (a small BYOK surcharge may apply). When credits eventually run
   out, switching to OpenRouter's own billing is a dashboard change, no code edit.
-  - Model slugs: `google/gemini-4-neon` (panel seat & synthesize judge at low effort, no `service_tier`), `google/gemini-4-hydrogen` (`research_fanout` grounded legs at medium effort), and `google/gemini-3.5-flash-lite` (classifier). *(Historical 2026-06 validation originally ran against `gemini-pro-latest`.)*
+  - Model slugs: `google/gemini-4-neon` (panel seat & unknown-caller synthesize judge at low effort, no `service_tier`), `google/gemini-4-hydrogen` (`research_fanout` grounded legs at medium effort), and `google/gemini-3.5-flash-lite` (classifier). *(Historical 2026-06 validation originally ran against `gemini-pro-latest`.)*
   - Reasoning: mapped to OpenRouter's unified `reasoning: { effort }`
     (`low|medium|high`, seat-configured).
   - **Grounding pins `engine:"native"`** — i.e. Gemini's own Google Search
