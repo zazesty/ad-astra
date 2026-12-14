@@ -1,8 +1,10 @@
-# grok-mcp
+# ad-astra (`grok-mcp`)
 
-A small personal MCP server (Node/TypeScript, Express + `@modelcontextprotocol/sdk`)
-running on `zaz-astra`, exposed over Tailscale Funnel. Stateless: a fresh server +
-transport per request.
+Production self-hosted **Model Context Protocol (MCP)** server (TypeScript/Node, Express,
+`@modelcontextprotocol/sdk`) exposing 13 tools over Tailscale Funnel with stateless per-request
+transports. Features concurrent multi-model orchestration (`ask_panel`) with classifier-based
+routing, OpenRouter → direct API failover, timeout/salvage resiliency, embeddings-backed shared
+memory, live prediction-market/RSS telemetry, and a pre-push live verification gate.
 
 ## Tools (13)
 
