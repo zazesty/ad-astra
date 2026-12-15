@@ -200,38 +200,42 @@ function panelFillPool(existing: Seat[]): string[] {
 }
 
 /**
- * DEFAULT reasoning fill (Opus-first, cross-family dissent).
+ * DEFAULT reasoning fill (Proposal A, 2026-12-14):
+ * - Seat 1-2 (straightforward): fast, 0-timeout frontier voices (Opus/Neon + Muse Wonder).
+ * - Seat 3 (contested): Grok joins for non-Grok callers (ideological heterogeneity).
+ * - Seat 4 (high-stakes): remaining family (Sol or Neon).
  *
- *   multi-seat default → opus (low) · neon (low) · sol (med) · muse-wonder (low).
- *   Never a grok opinion seat by default. With no min_perspectives the
- *   classifier picks 2–4. min_perspectives above 4 walks the same four again.
+ *   Grok caller:   opus (low) · muse (low) · neon (low) · sol (med)
+ *   Claude caller: neon (low) · muse (low) · grok (low) · sol (med)
+ *   OpenAI caller: opus (low) · muse (low) · grok (low) · neon (low)
+ *   Google caller: opus (low) · muse (low) · grok (low) · sol (med)
  */
 export const GROK_CALLER_PATTERN = [
   CLAUDE_OPUS_OPENROUTER_SLUG,
+  MUSE_WONDER_OPENROUTER_SLUG,
   GEMINI_PRO_SLUG,
   GPT_SLUG,
-  MUSE_WONDER_OPENROUTER_SLUG,
 ];
 
 export const CLAUDE_CALLER_PATTERN = [
-  GROK_OPENROUTER_SLUG,
   GEMINI_PRO_SLUG,
-  GPT_SLUG,
   MUSE_WONDER_OPENROUTER_SLUG,
+  GROK_OPENROUTER_SLUG,
+  GPT_SLUG,
 ];
 
 export const OPENAI_CALLER_PATTERN = [
-  GROK_OPENROUTER_SLUG,
   CLAUDE_OPUS_OPENROUTER_SLUG,
-  GEMINI_PRO_SLUG,
   MUSE_WONDER_OPENROUTER_SLUG,
+  GROK_OPENROUTER_SLUG,
+  GEMINI_PRO_SLUG,
 ];
 
 export const GOOGLE_CALLER_PATTERN = [
-  GROK_OPENROUTER_SLUG,
   CLAUDE_OPUS_OPENROUTER_SLUG,
-  GPT_SLUG,
   MUSE_WONDER_OPENROUTER_SLUG,
+  GROK_OPENROUTER_SLUG,
+  GPT_SLUG,
 ];
 
 function familyAlreadySeated(existing: Seat[], slug: string): boolean {
@@ -824,7 +828,7 @@ function recordOracleMetrics(
 }
 
 /** Judge model for synthesize:true — whoever is first in line for second
- *  perspectives for the caller family (e.g., Grok → Sonnet, Claude/OpenAI/Google → Grok).
+ *  perspectives for the caller family (Grok/OpenAI/Google → Opus, Claude → Neon).
  *  Unknown callers fall back to gemini-4-neon at low effort. */
 export function synthesizeJudgeSlug(caller: CallerFamily = "unknown"): string {
   if (caller === "unknown") return GEMINI_PRO_SLUG;
