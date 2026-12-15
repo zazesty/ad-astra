@@ -335,12 +335,13 @@ export function buildSlots(c: Classification, ov: OracleOverrides = {}): Seat[] 
   const lens = ov.lens ?? c.suggested_lens;
   // Classifier evaluates difficulty for route transparency and sizing, but NEVER
   // touches model effort. Models stay at their standing defaults (Neon low as
-  // of 2026-11-19; other seats medium) unless the caller explicitly requested
-  // reasoning_effort (or max_effort).
+  // of 2026-11-19; Grok low as of 2026-12-14 after medium hit 36% 48s timeouts;
+  // other seats medium) unless the caller explicitly requested reasoning_effort
+  // (or max_effort).
   const explicitEffort = ov.reasoning_effort;
   const effortFor = (slug: string): Effort => {
     if (explicitEffort) return explicitEffort;
-    const standingDefault: Effort = /neon|argon/i.test(slug) ? "low" : "medium";
+    const standingDefault: Effort = /neon|argon|grok/i.test(slug) ? "low" : "medium";
     return capEffort(standingDefault, ov.max_effort);
   };
   const seats: Seat[] = [];

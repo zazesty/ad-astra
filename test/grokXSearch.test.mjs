@@ -134,7 +134,7 @@ console.log("\nUnit: ask_panel Grok OpenRouter routing & soft-deprecated X searc
     check("ask_panel model:'grok' reports transport:'or'", parsedOk[0]?.transport === "or");
     check("ask_panel model:'grok' hits OpenRouter chat/completions", seen.length === 1 && seen[0].url.includes("openrouter.ai/api/v1/chat/completions"));
     check("ask_panel model:'grok' sends GROK_OPENROUTER_SLUG", seen[0]?.body?.model === GROK_OPENROUTER_SLUG);
-    check("ask_panel model:'grok' sends medium reasoning effort", seen[0]?.body?.reasoning?.effort === "medium");
+    check("ask_panel model:'grok' sends low reasoning effort", seen[0]?.body?.reasoning?.effort === "low");
 
     const depRes = await client.callTool({
       name: "ask_panel",

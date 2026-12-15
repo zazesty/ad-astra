@@ -203,7 +203,7 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   ok(s.every((x) => x.reasoning_effort === (/neon|argon/i.test(x.model_slug) ? "low" : "medium")), "classifier high does not alter standing defaults (neon low, others medium)");
   const sWithGrok = buildSlots(C({ reasoning_effort: "high", suggested_panel_n: 2 }), { caller_family: "claude" });
   const grok = sWithGrok.find((x) => x.model_slug === "x-ai/grok-4.7");
-  ok(grok && grok.reasoning_effort === "medium", "grok stays at default medium under classifier high");
+  ok(grok && grok.reasoning_effort === "low", "grok stays at default low under classifier high");
   const neon = sWithGrok.find((x) => /neon/i.test(x.model_slug));
   ok(neon && neon.reasoning_effort === "low", "neon stays at default low under classifier high");
   const sExplicit = buildSlots(C(), { caller_family: "claude", reasoning_effort: "high" });

@@ -49,15 +49,15 @@ export function geminiHonorsThinking(model: string): boolean {
 
 /**
  * Effort actually attached to a request.
- * Neon, Argon, and the bare panel tokens "neon", "argon", and "gemini" (that seat),
- * send low when the caller omits it (2026-11-19 bakeoff: medium hit 39.5s p90
- * against the 40s chat abort; low clears at 21.8s p50 / 30.7s p90). Flash and
- * Pro omit the field (2026-11-05): Google's default for current Flash is medium,
- * and the old force-high line is gone. Sonnet sends medium: Sonnet 5.5's own
- * default is high, and medium is our seat default. Sonnet 5.5 at medium is
- * faster, more capable, and cheaper per task than Sonnet 5 at high. An explicit
- * request always wins. Pass null to omit even on Neon/Argon, so Google's own
- * default applies. Every other family omits the field.
+ * Neon, Argon, Grok (`x-ai/grok-4.7` / bare `"grok"`), and the bare panel tokens
+ * "neon", "argon", and "gemini" send low when the caller omits it (Neon 2026-11-19:
+ * medium hit 39.5s p90; Grok 2026-12-14: medium timed out on 36% of substantive
+ * OR calls at 48s). Flash and Pro omit the field (2026-11-05): Google's default
+ * for current Flash is medium, and the old force-high line is gone. Sonnet sends
+ * medium: Sonnet 5.5's own default is high, and medium is our seat default. Sonnet
+ * 5.5 at medium is faster, more capable, and cheaper per task than Sonnet 5 at
+ * high. An explicit request always wins. Pass null to omit even on Neon/Argon/Grok,
+ * so the provider's own default applies. Every other family omits the field.
  */
 export function wireReasoningEffort(
   modelSlug: string | undefined,
@@ -68,7 +68,7 @@ export function wireReasoningEffort(
   const s = modelSlug ?? "";
   if (/neon/i.test(s) || /argon/i.test(s) || s === "gemini") return "low";
   if (/sonnet|claude/i.test(s)) return "medium";
-  if (/grok/i.test(s) || s === "grok") return "medium";
+  if (/grok/i.test(s) || s === "grok") return "low";
   return undefined;
 }
 

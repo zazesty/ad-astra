@@ -59,17 +59,17 @@ function metricsPathForDate(d: Date): string {
 
 /**
  * Effort written to the seat log. An explicit level is that level. When the
- * caller omits it, Neon/Argon (and the bare "gemini" seat token) is low, Flash and
- * Pro are unspecified (the field is omitted; Google's Flash default is medium),
- * and Sonnet is medium. Grok is medium and GPT is medium because those are the
- * defaults we leave in place. Null on Neon/Argon or Flash logs unspecified.
+ * caller omits it, Neon/Argon (and the bare "gemini" seat token) and Grok are
+ * low, Flash and Pro are unspecified (the field is omitted; Google's Flash
+ * default is medium), and Sonnet/GPT are medium. Null on Neon/Argon/Grok or
+ * Flash logs unspecified.
  */
 export function loggedReasoningEffort(modelSlug: string | undefined, requested?: string | null): string {
   const wired = wireReasoningEffort(modelSlug, requested);
   if (wired) return wired;
   const s = (modelSlug ?? "").toLowerCase();
   if (s.includes("sonnet") || s.includes("claude") || s.includes("anthropic")) return "medium";
-  if (s === "grok" || s.includes("grok")) return "medium";
+  if (s === "grok" || s.includes("grok")) return "low";
   if (s.includes("gpt") || s.includes("openai")) return "medium";
   return "unspecified";
 }

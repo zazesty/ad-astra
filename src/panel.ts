@@ -395,7 +395,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
 
           // grok / sol / opus / sonnet — OpenRouter weights-only (no native web/X plugin).
           if (model === "grok" || isOrOnlyWeightsModel(model)) {
-            const reasoning_effort = model === "grok" ? ("medium" as const) : undefined;
+            const reasoning_effort = model === "grok" ? ("low" as const) : undefined;
             if (spec.grounded) {
               const msg =
                 model === "grok"
@@ -550,7 +550,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
         } catch (e) {
           const msg = (e as Error)?.message ?? String(e);
           const timedOut = isAttemptTimeoutError(msg);
-          record(false, { error: msg, transport: defaultTransport, timed_out: timedOut, reasoning_effort: model === "grok" ? "medium" : undefined });
+          record(false, { error: msg, transport: defaultTransport, timed_out: timedOut, reasoning_effort: model === "grok" ? "low" : undefined });
           throw e;
         }
       });
