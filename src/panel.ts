@@ -174,7 +174,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
       title: "Ask Panel (multi-model)",
       description:
         "Ask one question across models for independent answers, opinions or tradeoffs; use research_fanout for " +
-          "multi-hop evidence. Omit specs to let the classifier select 1–4 frontier seats, with caller-family avoidance " +
+          "multi-hop evidence. Omit specs to let the classifier select 2–4 frontier seats, with caller-family avoidance " +
           "in the reasoning pool: Grok, Sonnet, Neon and Sol, with openrouter/auto-beta as overflow. min_perspectives " +
           "requests up to 8; above four repeats the same four families. Or supply nonempty specs to name models; each " +
           "answers the shared prompt unless overridden by its spec. Named specs cannot be combined with " +
@@ -212,7 +212,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
           .min(1)
           .max(8)
           .optional()
-          .describe("Auto path only: at least this many perspectives (1–8). Omit for classifier choice, at most 4. Above 4 " +
+          .describe("Auto path only: at least this many perspectives (2–8; 1 is floored to 2). Omit for classifier choice (2–4). Above 4 " +
           "repeats families; classifier may exceed the requested floor."),
         lens: z
           .string()

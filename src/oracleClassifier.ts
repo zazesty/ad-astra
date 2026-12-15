@@ -111,7 +111,7 @@ const RESPONSE_FORMAT = {
         needs_x: { type: "boolean" },
         needs_grounding: { type: "boolean" },
         suggested_lens: { type: "string", enum: [...LENS_NAMES] },
-        suggested_panel_n: { type: "integer", minimum: 1, maximum: 4 },
+        suggested_panel_n: { type: "integer", minimum: 2, maximum: 4 },
         reasoning_effort: { type: "string", enum: ["low", "medium", "high"] },
         rationale: { type: "string" },
       },
@@ -172,8 +172,9 @@ const SYSTEM_PROMPT = [
   "You are a routing classifier for a multi-model oracle. Read the user's prompt and",
   "return ONLY a JSON object matching the schema — no prose, no code fences.",
   "Rules:",
-  "- suggested_panel_n: 1 for most questions; 2-3 when genuinely contested or helped by",
-  "  multiple perspectives; 3-4 only for hard, high-stakes, or sharply contested questions.",
+  "- suggested_panel_n: 2 for straightforward questions (always at least 2 perspectives);",
+  "  3 when genuinely contested or helped by broader diversity; 4 for hard, high-stakes,",
+  "  or sharply contested questions.",
   "- needs_x: always false (live X search / grok_x_search is deprecated; set needs_grounding: true\n" +
   "  instead when answering requires current/live facts, recent social chatter, or news context).",
   "- needs_grounding: true ONLY when answering REQUIRES fetching current/external facts —",
@@ -264,7 +265,7 @@ async function classifyDirect(geminiApiKey: string, prompt: string): Promise<str
  * Parse + validate a classifier payload. Exported for unit tests (no network).
  * Strips ``` fences (a fallback model may add them despite response_format),
  * JSON.parses, then validates/coerces every field; THROWS ClassifierError on any
- * unrecoverable shape problem. Coercions are conservative: clamp panel_n to 1-4,
+ * unrecoverable shape problem. Coercions are conservative: clamp panel_n to 2-4,
  * unknown lens → "default"; enums for difficulty/effort must be valid or we throw.
  */
 export function parseClassification(raw: string): Classification {
@@ -299,7 +300,7 @@ export function parseClassification(raw: string): Classification {
     : "default";
 
   const nRaw = Number(obj.suggested_panel_n);
-  const suggested_panel_n = Number.isFinite(nRaw) ? Math.min(4, Math.max(1, Math.round(nRaw))) : 1;
+  const suggested_panel_n = Number.isFinite(nRaw) ? Math.min(4, Math.max(2, Math.round(nRaw))) : 2;
 
   return {
     difficulty,

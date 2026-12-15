@@ -397,13 +397,13 @@ export function buildSlots(c: Classification, ov: OracleOverrides = {}): Seat[] 
     });
     return seats;
   }
-  // Seat count: an internal exact `n` wins. Otherwise the floor is the
-  // greater of the classifier's pick and min_perspectives. The classifier
-  // itself stops at 4, so the default (no min_perspectives) is at most one
-  // cycle. min_perspectives above 4 is the opt-in second cycle.
+  // Seat count: an internal exact `n` wins. Otherwise the floor is at least 2,
+  // taking the greater of the classifier's pick (2-4) and min_perspectives.
+  // The classifier itself stops at 4, so the default (no min_perspectives) is
+  // 2-4 seats. min_perspectives above 4 is the opt-in second cycle.
   // Capability seats already pushed are never dropped.
-  const classifierN = c.suggested_panel_n ?? 1;
-  const floor = Math.max(classifierN, ov.min_perspectives ?? 1);
+  const classifierN = Math.max(2, c.suggested_panel_n ?? 2);
+  const floor = Math.max(2, classifierN, ov.min_perspectives ?? 2);
   const want = ov.n ?? floor;
   const target = Math.max(want, seats.length, 1);
   // Reasoning-pool fill — purely AUTO, no hand-pick (naming exact models is
@@ -997,7 +997,7 @@ function fallbackClassification(prompt: string): Classification {
     needs_x: seeds.needs_x,
     needs_grounding: seeds.needs_grounding,
     suggested_lens: "default",
-    suggested_panel_n: 1,
+    suggested_panel_n: 2,
     reasoning_effort: "high",
     rationale: "classifier unavailable — prefilter-seeded fallback route",
   };

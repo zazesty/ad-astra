@@ -71,6 +71,8 @@ console.log("Unit: parseClassification");
   ok(c.suggested_lens === "default", "unknown lens => default (non-fatal)");
   ok(c.suggested_panel_n === 4, "panel_n clamped to 4");
   ok(c.rationale === "", "non-string rationale => empty");
+  const cLow = parseClassification(JSON.stringify({ ...JSON.parse(valid), suggested_panel_n: 1 }));
+  ok(cLow.suggested_panel_n === 2, "panel_n clamped up to 2");
 }
 throws(() => parseClassification("not json at all"), "non-JSON throws");
 throws(() => parseClassification("[1,2,3]"), "non-object JSON throws");

@@ -45,8 +45,11 @@ ok(capEffort("medium") === "medium", "no cap passthrough");
 console.log("\nUnit: buildSlots — base / capabilities");
 {
   const s = buildSlots(C(), {});
-  ok(s.length === 1 && s[0].id === "auto", "trivial → single auto seat");
-  ok(s[0].provider === "openrouter", "auto seat is openrouter");
+  ok(s.length === 2, "auto-fill always draws at least 2 perspectives even when classifier says 1");
+  ok(/sonnet|claude/i.test(s[0].model_slug) && /gemini/i.test(s[1].model_slug), "default 2-seat head: sonnet then gemini");
+  const sOne = buildSlots(C(), { n: 1 });
+  ok(sOne.length === 1 && sOne[0].id === "auto", "internal n=1 still yields single auto seat");
+  ok(sOne[0].provider === "openrouter", "auto seat is openrouter");
 }
 {
   const s = buildSlots(C({ needs_x: true }), {});
@@ -62,9 +65,9 @@ console.log("\nUnit: buildSlots — base / capabilities");
   ok(!!g && g.provider === "openrouter" && g.grounded === true, "needs_grounding → OR-native grounded gemini seat");
 }
 {
-  // deprecated needs_x + needs_grounding deduplicate onto one gemini-grounded seat
+  // deprecated needs_x + needs_grounding deduplicate onto one gemini-grounded seat, plus 1 reasoning seat to meet the 2-perspective floor
   const s = buildSlots(C({ needs_x: true, needs_grounding: true, suggested_panel_n: 1 }), {});
-  ok(s.length === 1 && s[0].id === "gemini-grounded", "needs_x + needs_grounding collapse onto single grounded seat");
+  ok(s.length === 2 && s[0].id === "gemini-grounded" && !s.slice(1).some((x) => x.grounded), "needs_x + needs_grounding collapse onto single grounded seat + 1 reasoning seat");
 }
 
 console.log("\nUnit: buildSlots — panel sizing & overrides");
@@ -143,7 +146,9 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
 {
   // exclude_family:"grok" is legacy synonym for default Grok-primary pool
   const s1 = buildSlots(C({ suggested_panel_n: 1 }), { exclude_family: "grok" });
-  ok(s1.length === 1 && /sonnet|claude/i.test(s1[0].model_slug), "grok-caller n=1 → single sonnet seat (not auto, not grok)");
+  ok(s1.length === 2 && /sonnet|claude/i.test(s1[0].model_slug) && /gemini/i.test(s1[1].model_slug), "grok-caller panel_n=1 floors to 2 seats (sonnet + gemini)");
+  const sExact1 = buildSlots(C({ suggested_panel_n: 1 }), { exclude_family: "grok", n: 1 });
+  ok(sExact1.length === 1 && /sonnet|claude/i.test(sExact1[0].model_slug), "grok-caller internal n=1 → single sonnet seat (not auto, not grok)");
 
   const s2 = buildSlots(C({ suggested_panel_n: 2 }), { exclude_family: "grok" });
   ok(s2.length === 2, "grok-caller n=2 → 2 seats");
@@ -262,15 +267,15 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   ok(!s.some((x) => x.provider === "grok-direct" || /grok/i.test(x.model_slug)), "grok caller: no grok opinion seat");
 }
 {
-  // Caller awareness n=1
+  // Caller awareness floor-to-2 (lead seat is caller's first cross-family voice)
   const sGrok = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "grok" });
-  ok(/claude|sonnet/i.test(sGrok[0].model_slug), "grok caller n=1 -> sonnet");
+  ok(sGrok.length === 2 && /claude|sonnet/i.test(sGrok[0].model_slug), "grok caller panel_n=1 floors to 2, sonnet leads");
   const sClaude = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "claude" });
-  ok(sClaude[0].provider === "openrouter" && sClaude[0].model_slug === "x-ai/grok-4.7", "claude caller n=1 -> grok via OR");
+  ok(sClaude.length === 2 && sClaude[0].provider === "openrouter" && sClaude[0].model_slug === "x-ai/grok-4.7", "claude caller panel_n=1 floors to 2, grok via OR leads");
   const sOpenai = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "openai" });
-  ok(sOpenai[0].provider === "openrouter" && sOpenai[0].model_slug === "x-ai/grok-4.7", "openai caller n=1 -> grok via OR");
+  ok(sOpenai.length === 2 && sOpenai[0].provider === "openrouter" && sOpenai[0].model_slug === "x-ai/grok-4.7", "openai caller panel_n=1 floors to 2, grok via OR leads");
   const sGoogle = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "google" });
-  ok(sGoogle[0].provider === "openrouter" && sGoogle[0].model_slug === "x-ai/grok-4.7", "google caller n=1 -> grok via OR");
+  ok(sGoogle.length === 2 && sGoogle[0].provider === "openrouter" && sGoogle[0].model_slug === "x-ai/grok-4.7", "google caller panel_n=1 floors to 2, grok via OR leads");
 }
 {
   // Deprecated needs_x adds gemini-grounded -> Claude caller fills Grok (via OR) next
@@ -319,7 +324,7 @@ console.log("\nUnit: buildSlots — engine:fusion");
 }
 {
   const s = buildSlots(C(), {});
-  ok(s.length === 1 && s[0].id === "auto", "default path unchanged without engine:fusion");
+  ok(s.length === 2 && s[0].id !== "fusion", "default path unchanged without engine:fusion (2-seat floor)");
 }
 
 console.log("\nUnit: assemble — fusion synthesize + tags");
