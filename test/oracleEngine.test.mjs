@@ -80,55 +80,54 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   ok(s.some((x) => /gpt/i.test(x.model_slug)), "default panel includes a gpt seat");
 }
 {
-  // Sol is the 3rd named family. auto-beta is the 4th, after sonnet+gemini+sol.
+  // Sol is the 3rd named family. Muse Wonder is the 4th, after opus+gemini+sol.
   const s = buildSlots(C({ suggested_panel_n: 4 }), {});
   ok(s.length === 4, "panel_n=4 → 4 seats");
-  ok(/gpt/i.test(s[2].model_slug), "sol is 3rd once sonnet+gemini are seated");
-  ok(s[3].model_slug === "openrouter/auto-beta", "auto-beta is the 4th seat");
-  ok(/sonnet|claude/i.test(s[0].model_slug) && /gemini/i.test(s[1].model_slug), "default 4-seat head: sonnet then gemini");
+  ok(/gpt/i.test(s[2].model_slug), "sol is 3rd once opus+gemini are seated");
+  ok(s[3].model_slug === "meta/muse-wonder", "muse-wonder is the 4th seat");
+  ok(/opus/i.test(s[0].model_slug) && /gemini/i.test(s[1].model_slug), "default 4-seat head: opus then gemini");
   ok(!s.some((x) => x.provider === "grok-direct" && !x.grok_grounding), "default 4-seat: still no grok-direct reasoning");
 }
 {
-  // Seats 5+ repeat Sonnet, Argon, Sol, auto-beta. Seat 8 is auto again, not a wrap to Sonnet.
+  // Seats 5+ repeat Opus, Neon, Sol, Muse Wonder.
   const s = buildSlots(C(), { n: 8 });
   ok(s.length === 8, "n=8 → 8 seats");
-  ok(/sonnet|claude/i.test(s[4].model_slug), "5th seat repeats sonnet");
+  ok(/opus/i.test(s[4].model_slug), "5th seat repeats opus");
   ok(/gemini/i.test(s[5].model_slug), "6th seat repeats gemini");
   ok(/gpt/i.test(s[6].model_slug), "7th seat repeats sol");
-  ok(s[7].model_slug === "openrouter/auto-beta", "8th seat repeats auto-beta");
-  ok(s[3].id === "auto" && s[7].id === "auto-2", "a second auto seat gets its own id");
+  ok(s[7].model_slug === "meta/muse-wonder", "8th seat repeats muse-wonder");
   ok(new Set(s.map((x) => x.id)).size === 8, "repeating cycle keeps seat ids unique");
   ok(!s.some((x) => x.provider === "grok-direct"), "repeated cycle still has no grok opinion seat");
   const nine = buildSlots(C(), { n: 9 });
-  ok(/sonnet|claude/i.test(nine[8].model_slug) && nine[8].id !== nine[0].id, "9th seat is sonnet again, with its own id");
+  ok(/opus/i.test(nine[8].model_slug) && nine[8].id !== nine[0].id, "9th seat is opus again, with its own id");
 }
 {
-  // A grounded Gemini is seat 1. The fill starts at Sonnet, then Gemini returns on the next cycle.
+  // A grounded Gemini is seat 1. The fill starts at Opus, then Gemini returns on the next cycle.
   const s = buildSlots(C({ needs_grounding: true }), { n: 8 });
   ok(s[0].id === "gemini-grounded" && s[0].grounded === true, "grounded gemini leads");
-  ok(/sonnet|claude/i.test(s[1].model_slug), "after grounded gemini the next seat is sonnet");
+  ok(/opus/i.test(s[1].model_slug), "after grounded gemini the next seat is opus");
   ok(/gpt/i.test(s[2].model_slug), "then sol");
-  ok(s[3].model_slug === "openrouter/auto-beta", "then auto-beta");
+  ok(s[3].model_slug === "meta/muse-wonder", "then muse-wonder");
   ok(/gemini/i.test(s[4].model_slug) && !s[4].grounded, "gemini returns on the next cycle as a reasoning seat");
-  ok(s[7].model_slug === "openrouter/auto-beta", "8th seat is still the repeated auto");
+  ok(s[7].model_slug === "meta/muse-wonder", "8th seat is still the repeated muse-wonder");
 }
 
 {
-  // default 2-seat: sonnet + gemini
+  // default 2-seat: opus + gemini
   const s = buildSlots(C({ suggested_panel_n: 2 }), {});
   ok(s.length === 2, "panel_n=2 → 2 seats");
-  ok(/sonnet|claude/i.test(s[0].model_slug) && /gemini/i.test(s[1].model_slug), "default 2-seat: sonnet + gemini");
-  ok(!s.some((x) => x.model_slug === "openrouter/auto-beta"), "auto NOT used at n=2 — diversity slots fill first");
+  ok(/opus/i.test(s[0].model_slug) && /gemini/i.test(s[1].model_slug), "default 2-seat: opus + gemini");
+  ok(!s.some((x) => x.model_slug === "meta/muse-wonder"), "muse-wonder waits for seat 4");
   ok(!s.some((x) => x.provider === "grok-direct"), "default 2-seat: no grok-direct");
 }
 {
-  // 3-seat Grok-primary: sonnet → gemini → sol. auto waits for a 4th.
+  // 3-seat Grok-primary: opus → gemini → sol. muse-wonder waits for a 4th.
   const s = buildSlots(C({ suggested_panel_n: 3 }), {});
   ok(s.length === 3, "panel_n=3 → 3 seats");
-  ok(/sonnet|claude/i.test(s[0].model_slug), "default 3-seat: sonnet leads");
+  ok(/opus/i.test(s[0].model_slug), "default 3-seat: opus leads");
   ok(/gemini/i.test(s[1].model_slug), "default 3-seat: gemini second");
   ok(/gpt/i.test(s[2].model_slug), "default 3-seat: sol is the third");
-  ok(!s.some((x) => x.model_slug === "openrouter/auto-beta"), "default 3-seat: auto is not seated yet");
+  ok(!s.some((x) => x.model_slug === "meta/muse-wonder"), "default 3-seat: muse-wonder is not seated yet");
 }
 {
   // opt-in full cross-family for non-Grok callers (exclude_family none/off)
@@ -183,7 +182,7 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   ok(kept.length === 4, "min_perspectives does not shrink a larger classifier pick");
   const more = buildSlots(C({ suggested_panel_n: 1 }), { min_perspectives: 8 });
   ok(more.length === 8, "min_perspectives 8 is the opt-in second cycle");
-  ok(more[3].model_slug === "openrouter/auto-beta" && more[7].id === "auto-2", "past four, the same four repeat");
+  ok(more[3].model_slug === "meta/muse-wonder" && more[7].model_slug === "meta/muse-wonder", "past four, the same four repeat");
 }
 {
   const s = buildSlots(C({ needs_x: true, needs_grounding: true }), { n: 1 });
@@ -203,9 +202,9 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   ok(s.every((x) => x.reasoning_effort === "low"), "explicit reasoning_effort overrides default");
 }
 {
-  // Classifier high effort does NOT touch seat effort — Neon stays low, others medium
-  const s = buildSlots(C({ reasoning_effort: "high", suggested_panel_n: 3 }), {});
-  ok(s.every((x) => x.reasoning_effort === (/neon|argon/i.test(x.model_slug) ? "low" : "medium")), "classifier high does not alter standing defaults (neon low, others medium)");
+  // Classifier high effort does NOT touch seat effort — Neon/Grok/Opus/Muse stay low, Sol medium
+  const s = buildSlots(C({ reasoning_effort: "high", suggested_panel_n: 4 }), {});
+  ok(s.every((x) => x.reasoning_effort === (/neon|argon|grok|muse|opus/i.test(x.model_slug) ? "low" : "medium")), "classifier high does not alter standing defaults (neon/grok/opus/muse low, sol medium)");
   const sWithGrok = buildSlots(C({ reasoning_effort: "high", suggested_panel_n: 2 }), { caller_family: "claude" });
   const grok = sWithGrok.find((x) => x.model_slug === "x-ai/grok-4.7");
   ok(grok && grok.reasoning_effort === "low", "grok stays at default low under classifier high");
@@ -216,9 +215,9 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   ok(grokExplicit && grokExplicit.reasoning_effort === "high", "explicit reasoning_effort sets Grok to high");
 }
 {
-  // Classifier low effort does NOT touch seat effort — Neon stays low, others medium
-  const s = buildSlots(C({ reasoning_effort: "low", suggested_panel_n: 3 }), {});
-  ok(s.every((x) => x.reasoning_effort === (/neon|argon/i.test(x.model_slug) ? "low" : "medium")), "classifier low does not alter standing defaults (neon low, others medium)");
+  // Classifier low effort does NOT touch seat effort — Neon/Grok/Opus/Muse stay low, Sol medium
+  const s = buildSlots(C({ reasoning_effort: "low", suggested_panel_n: 4 }), {});
+  ok(s.every((x) => x.reasoning_effort === (/neon|argon|grok|muse|opus/i.test(x.model_slug) ? "low" : "medium")), "classifier low does not alter standing defaults (neon/grok/opus/muse low, sol medium)");
 }
 {
   const s = buildSlots(C(), { force_x: true, force_grounding: true });

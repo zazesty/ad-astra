@@ -46,9 +46,10 @@ import {
 } from "./metrics.js";
 import { canStartAttempt, capAttemptMs, mapLimit, MIN_NEXT_ATTEMPT_MS, remainingMs, withTimeout } from "./timeouts.js";
 import {
-  CLAUDE_SONNET_OPENROUTER_SLUG,
+  CLAUDE_OPUS_OPENROUTER_SLUG,
   GPT_OPENROUTER_SLUG,
   GROK_OPENROUTER_SLUG,
+  MUSE_WONDER_OPENROUTER_SLUG,
   OPENROUTER_AUTO_SLUG,
 } from "./modelPins.js";
 import { CLI_BUDGET, type BudgetProfile, type CallerFamily } from "./budgetProfile.js";
@@ -194,59 +195,51 @@ function panelFillPool(existing: Seat[]): string[] {
   if (!haveGemini) head.push(GEMINI_PRO_SLUG);
   if (!haveGrok) head.push(GROK_OPENROUTER_SLUG); // the contrarian cross-family voice (via OpenRouter)
   if (!haveGpt) head.push(GPT_SLUG);
-  // Tail: auto as the first overflow wildcard, then cycle the three named families
-  // so larger panels keep stacking real cross-family voices, not repeated `auto`.
-  return [...head, OPENROUTER_AUTO_SLUG, GEMINI_PRO_SLUG, GROK_OPENROUTER_SLUG, GPT_SLUG];
+  // Tail: Muse Wonder as the 4th family, then cycle the named families.
+  return [...head, MUSE_WONDER_OPENROUTER_SLUG, GEMINI_PRO_SLUG, GROK_OPENROUTER_SLUG, GPT_SLUG];
 }
 
 /**
- * DEFAULT reasoning fill (Sonnet-first, cross-family dissent).
+ * DEFAULT reasoning fill (Opus-first, cross-family dissent).
  *
- *   1 seat (with exclude_family:"grok" legacy) → sonnet
- *   multi-seat default → sonnet · gemini · gpt · auto-beta.
+ *   multi-seat default → opus (low) · neon (low) · sol (med) · muse-wonder (low).
  *   Never a grok opinion seat by default. With no min_perspectives the
- *   classifier stops at 4. min_perspectives above 4 walks the same four again.
- *
- * The returned array is one rotation of that four, so a seat count above 4
- * repeats it. A family already seated (a grounded Gemini capability seat, or
- * a grok-x capability seat) moves to the end of the cycle, so the first pass
- * fills whoever is missing. Capability seats stay in `buildSlots` before this runs.
- * exclude_family is not on the schema. "grok" remains a legacy synonym for
- * this pool; "none"/"off" reaches panelFillPool for tests.
+ *   classifier picks 2–4. min_perspectives above 4 walks the same four again.
  */
 export const GROK_CALLER_PATTERN = [
-  CLAUDE_SONNET_OPENROUTER_SLUG,
+  CLAUDE_OPUS_OPENROUTER_SLUG,
   GEMINI_PRO_SLUG,
   GPT_SLUG,
-  OPENROUTER_AUTO_SLUG,
+  MUSE_WONDER_OPENROUTER_SLUG,
 ];
 
 export const CLAUDE_CALLER_PATTERN = [
   GROK_OPENROUTER_SLUG,
   GEMINI_PRO_SLUG,
   GPT_SLUG,
-  OPENROUTER_AUTO_SLUG,
+  MUSE_WONDER_OPENROUTER_SLUG,
 ];
 
 export const OPENAI_CALLER_PATTERN = [
   GROK_OPENROUTER_SLUG,
-  CLAUDE_SONNET_OPENROUTER_SLUG,
+  CLAUDE_OPUS_OPENROUTER_SLUG,
   GEMINI_PRO_SLUG,
-  OPENROUTER_AUTO_SLUG,
+  MUSE_WONDER_OPENROUTER_SLUG,
 ];
 
 export const GOOGLE_CALLER_PATTERN = [
   GROK_OPENROUTER_SLUG,
-  CLAUDE_SONNET_OPENROUTER_SLUG,
+  CLAUDE_OPUS_OPENROUTER_SLUG,
   GPT_SLUG,
-  OPENROUTER_AUTO_SLUG,
+  MUSE_WONDER_OPENROUTER_SLUG,
 ];
 
 function familyAlreadySeated(existing: Seat[], slug: string): boolean {
   if (isAutoSlug(slug)) return existing.some((s) => isAutoSlug(s.model_slug));
+  if (/muse/i.test(slug)) return existing.some((s) => /muse/i.test(s.model_slug));
   if (/gpt/i.test(slug)) return existing.some((s) => /gpt/i.test(s.model_slug));
-  if (/claude|sonnet|anthropic/i.test(slug)) {
-    return existing.some((s) => /claude|sonnet|anthropic/i.test(s.model_slug));
+  if (/claude|sonnet|opus|anthropic/i.test(slug)) {
+    return existing.some((s) => /claude|sonnet|opus|anthropic/i.test(s.model_slug));
   }
   if (/gemini/i.test(slug)) {
     return existing.some((s) => s.provider === "openrouter" && /gemini/i.test(s.model_slug));
@@ -335,13 +328,13 @@ export function buildSlots(c: Classification, ov: OracleOverrides = {}): Seat[] 
   const lens = ov.lens ?? c.suggested_lens;
   // Classifier evaluates difficulty for route transparency and sizing, but NEVER
   // touches model effort. Models stay at their standing defaults (Neon low as
-  // of 2026-11-19; Grok low as of 2026-12-14 after medium hit 36% 48s timeouts;
-  // other seats medium) unless the caller explicitly requested reasoning_effort
+  // of 2026-11-19; Grok, Opus, and Muse Wonder low as of 2026-12-14; Sol/other
+  // seats medium) unless the caller explicitly requested reasoning_effort
   // (or max_effort).
   const explicitEffort = ov.reasoning_effort;
   const effortFor = (slug: string): Effort => {
     if (explicitEffort) return explicitEffort;
-    const standingDefault: Effort = /neon|argon|grok/i.test(slug) ? "low" : "medium";
+    const standingDefault: Effort = /neon|argon|grok|muse|opus/i.test(slug) ? "low" : "medium";
     return capEffort(standingDefault, ov.max_effort);
   };
   const seats: Seat[] = [];

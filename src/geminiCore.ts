@@ -67,6 +67,8 @@ export function wireReasoningEffort(
   if (requested) return requested;
   const s = modelSlug ?? "";
   if (/neon/i.test(s) || /argon/i.test(s) || s === "gemini") return "low";
+  if (/opus/i.test(s) || s === "opus") return "low";
+  if (/muse/i.test(s) || s === "muse") return "low";
   if (/sonnet|claude/i.test(s)) return "medium";
   if (/grok/i.test(s) || s === "grok") return "low";
   return undefined;

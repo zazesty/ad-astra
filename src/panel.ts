@@ -67,8 +67,7 @@ function defaultOrSlug(model: string, modelSlug?: string): string {
   }
   if (modelSlug) return modelSlug;
   if (model === "sol") return GPT_OPENROUTER_SLUG;
-  if (model === "opus") return CLAUDE_OPUS_OPENROUTER_SLUG;
-  if (model === "sonnet") return CLAUDE_SONNET_OPENROUTER_SLUG;
+  if (model === "opus" || model === "sonnet") return CLAUDE_OPUS_OPENROUTER_SLUG;
   return model;
 }
 
@@ -89,25 +88,24 @@ type RegisterOpts = {
   callerFamily?: CallerFamily;
 };
 
-/** Public enum is neon and sol. Stale gemini, argon, and openai tokens still run those seats. */
+/** Public enum keeps neon, sol, sonnet (now backed by Opus low). Stale gemini, argon, openai, opus tokens normalize cleanly. */
 export function normalizePanelModel(model: unknown): unknown {
   if (model === "gemini" || model === "argon") return "neon";
   if (model === "openai") return "sol";
+  if (model === "opus") return "sonnet";
   return model;
 }
 
-/** Opus is gone from the schema. A stale caller, or an opus model_slug, still runs sonnet. */
+/** Claude seat now runs Opus low directly (2026-12-14); kept exported as a passthrough for back-compat. */
 export function applyOpusRemap(spec: { model: string; model_slug?: string }): {
   model: string;
   model_slug?: string;
   remapped_from?: "opus";
 } {
-  const slugIsOpus = !!spec.model_slug && /opus/i.test(spec.model_slug);
-  if (spec.model !== "opus" && !(spec.model === "sonnet" && slugIsOpus)) {
-    return { model: spec.model, model_slug: spec.model_slug };
-  }
-  const keepSlug = spec.model_slug && !/opus/i.test(spec.model_slug) ? spec.model_slug : undefined;
-  return { model: "sonnet", model_slug: keepSlug, remapped_from: "opus" };
+  return {
+    model: spec.model === "opus" ? "sonnet" : spec.model,
+    model_slug: spec.model_slug,
+  };
 }
 
 // Concurrency cap: at N=2-3 it's a no-op; it only bites if a spec list grows
@@ -125,8 +123,8 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
       z
         .enum(["grok", "neon", "sol", "sonnet"])
         .describe(
-          "Backend: 'grok' (OpenRouter, x-ai/grok-4.7; contrarian); 'neon' (Gemini 4 Neon; " +
-          "reasoning/live web); 'sol' (OpenRouter, GPT Sol latest); 'sonnet' (Sonnet latest, medium). " +
+          "Backend: 'grok' (OpenRouter, x-ai/grok-4.7, low; contrarian); 'neon' (Gemini 4 Neon, low; " +
+          "reasoning/live web); 'sol' (OpenRouter, GPT Sol latest); 'sonnet' (Claude Opus latest, low). " +
           "sol/sonnet/grok have no native web/X grounding: grounded:true errors (grok_x_search is deprecated; use " +
           "'neon' grounded:true for live search).",
         ),
@@ -164,7 +162,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
       .optional()
       .describe(
         "Advanced exact model-id override (x-ai/grok-*, gemini-*, OpenRouter openai/* or anthropic/*). Omit unless known: " +
-          "defaults are x-ai/grok-4.7, GPT Sol latest, Sonnet latest and Gemini 4 Neon for grok/sol/sonnet/neon.",
+          "defaults are x-ai/grok-4.7, GPT Sol latest, Opus latest and Gemini 4 Neon for grok/sol/sonnet/neon.",
       ),
   });
 
@@ -175,7 +173,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
       description:
         "Ask one question across models for independent answers, opinions or tradeoffs; use research_fanout for " +
           "multi-hop evidence. Omit specs to let the classifier select 2–4 frontier seats, with caller-family avoidance " +
-          "in the reasoning pool: Grok, Sonnet, Neon and Sol, with openrouter/auto-beta as overflow. min_perspectives " +
+          "in the reasoning pool: Grok, Opus, Neon and Sol, with Meta Muse Wonder as the 4th seat. min_perspectives " +
           "requests up to 8; above four repeats the same four families. Or supply nonempty specs to name models; each " +
           "answers the shared prompt unless overridden by its spec. Named specs cannot be combined with " +
           "min_perspectives, force_grounding, engine or fusion_preset. Default: raw labeled answers for you to " +

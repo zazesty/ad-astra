@@ -59,19 +59,25 @@ check("capAttemptMs floor 1s", capAttemptMs(Date.now() - 49_800, 50_000, 40_000)
 
 const passthrough = applyOpusRemap({ model: "sonnet" });
 check("sonnet passthrough", passthrough.model === "sonnet" && !passthrough.remapped_from);
-const remapped = applyOpusRemap({ model: "opus" });
-check("opus → sonnet", remapped.model === "sonnet" && remapped.remapped_from === "opus");
-check("opus drops opus slug", applyOpusRemap({ model: "opus", model_slug: "~anthropic/claude-opus-latest" }).model_slug === undefined);
+const opusNorm = applyOpusRemap({ model: "opus" });
+check("opus normalizes to sonnet seat (now backed by Opus low)", opusNorm.model === "sonnet" && !opusNorm.remapped_from);
 check(
-  "sonnet + opus slug → sonnet",
-  applyOpusRemap({ model: "sonnet", model_slug: "~anthropic/claude-opus-latest" }).model === "sonnet" &&
-    applyOpusRemap({ model: "sonnet", model_slug: "~anthropic/claude-opus-latest" }).model_slug === undefined,
+  "opus keeps explicit opus slug",
+  applyOpusRemap({ model: "opus", model_slug: "~anthropic/claude-opus-latest" }).model_slug ===
+    "~anthropic/claude-opus-latest",
 );
 check(
-  "opus keeps non-opus slug",
+  "sonnet keeps explicit opus slug",
+  applyOpusRemap({ model: "sonnet", model_slug: "~anthropic/claude-opus-latest" }).model === "sonnet" &&
+    applyOpusRemap({ model: "sonnet", model_slug: "~anthropic/claude-opus-latest" }).model_slug ===
+      "~anthropic/claude-opus-latest",
+);
+check(
+  "opus keeps explicit sonnet slug",
   applyOpusRemap({ model: "opus", model_slug: "~anthropic/claude-sonnet-latest" }).model_slug ===
     "~anthropic/claude-sonnet-latest",
 );
+check("opus token normalizes to sonnet", normalizePanelModel("opus") === "sonnet");
 check("gemini token normalizes to neon", normalizePanelModel("gemini") === "neon");
 check("argon token normalizes to neon", normalizePanelModel("argon") === "neon");
 check("neon token stays neon", normalizePanelModel("neon") === "neon");

@@ -68,6 +68,8 @@ export function loggedReasoningEffort(modelSlug: string | undefined, requested?:
   const wired = wireReasoningEffort(modelSlug, requested);
   if (wired) return wired;
   const s = (modelSlug ?? "").toLowerCase();
+  if (s.includes("opus") || s === "opus") return "low";
+  if (s.includes("muse") || s === "muse") return "low";
   if (s.includes("sonnet") || s.includes("claude") || s.includes("anthropic")) return "medium";
   if (s === "grok" || s.includes("grok")) return "low";
   if (s.includes("gpt") || s.includes("openai")) return "medium";
@@ -85,6 +87,7 @@ export function familyFromSlug(modelSlug: string, provider?: string): string {
   if (s.includes("gemini") || s.includes("argon") || s.includes("neon")) return "gemini";
   if (s.includes("gpt") || s.includes("openai")) return "openai";
   if (s.includes("claude") || s.includes("anthropic") || s === "opus" || s === "sonnet") return "claude";
+  if (s.includes("muse") || s.startsWith("meta/")) return "meta";
   if (s.includes("auto")) return "auto";
   return "other";
 }

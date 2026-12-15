@@ -13,23 +13,22 @@
 export const GPT_OPENROUTER_SLUG = "~openai/gpt-sol-latest";
 
 /**
- * OpenRouter Auto Router seat (overflow / n=1 default).
- * `openrouter/auto` (NotDiamond) is **deprecated** — use Auto Beta
- * (`openrouter/auto-beta`): task-type rankings from live community spend.
- * Docs: https://openrouter.ai/docs/guides/routing/routers/auto-router
+ * Meta Muse Wonder diversity seat (replaced openrouter/auto-beta as 4th auto-fill
+ * seat on 2026-12-14 after bakeoff: low cleared 4/4 at 15.4s avg / 23.2s max).
+ */
+export const MUSE_WONDER_OPENROUTER_SLUG = "meta/muse-wonder";
+
+/**
+ * Legacy OpenRouter Auto Router slug (kept for internal n=1 test fallback & back-compat).
  */
 export const OPENROUTER_AUTO_SLUG = "openrouter/auto-beta";
 
 /**
- * ask_panel Claude seat via OpenRouter (Anthropic): sonnet only.
- * `model:"opus"` and an opus model_slug still remap to sonnet (callers that
- * cached the old enum). The public schema no longer lists opus. Floating
- * `~…-latest` aliases track the current gen (2026-10: Sonnet 5.5).
- * Omitted effort is sent as medium. Anthropic's own Sonnet 5.5 default is high.
- * Sonnet 5.5 at medium is faster, more capable, and cheaper per task than
- * Sonnet 5 at high, so the seat does not stay on Anthropic's high default.
- * The MCP schema does not accept a caller effort override. Versioned pin if the alias 404s:
- * anthropic/claude-sonnet-5.5.
+ * ask_panel Claude seat via OpenRouter (Anthropic): Opus latest at low effort
+ * (upgraded from Sonnet medium on 2026-12-14 after bakeoff: opus-5.5 low cleared
+ * 3/3 at 21.9-29.1s with sharper depth than sonnet-5.5 medium). Floating
+ * `~…-latest` aliases track the current gen. The public enum keeps `sonnet` for
+ * cached-client compatibility and routes it (and `opus`) to Opus low.
  */
 export const CLAUDE_OPUS_OPENROUTER_SLUG = "~anthropic/claude-opus-latest";
 export const CLAUDE_SONNET_OPENROUTER_SLUG = "~anthropic/claude-sonnet-latest";

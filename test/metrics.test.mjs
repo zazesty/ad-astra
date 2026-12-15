@@ -48,7 +48,10 @@ check("omitted neon token logs low", loggedReasoningEffort("neon", undefined) ==
 check("omitted bare gemini logs low", loggedReasoningEffort("gemini", undefined) === "low");
 check("omitted argon token logs low", loggedReasoningEffort("argon", undefined) === "low");
 check("omitted sonnet logs medium", loggedReasoningEffort("~anthropic/claude-sonnet-latest", undefined) === "medium");
+check("omitted opus logs low", loggedReasoningEffort("~anthropic/claude-opus-latest", undefined) === "low");
+check("omitted muse logs low", loggedReasoningEffort("meta/muse-wonder", undefined) === "low");
 check("explicit sonnet high stays high", loggedReasoningEffort("~anthropic/claude-sonnet-latest", "high") === "high");
+check("familyFromSlug meta muse", familyFromSlug("meta/muse-wonder") === "meta");
 check("omitted sol logs medium", loggedReasoningEffort("~openai/gpt-sol-latest", undefined) === "medium");
 check("omitted grok logs low", loggedReasoningEffort("grok", undefined) === "low");
 check("lite stays unspecified", loggedReasoningEffort("google/gemini-3.5-flash-lite", undefined) === "unspecified");
