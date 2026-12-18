@@ -19,6 +19,8 @@ check("neon omitted effort is low", wireReasoningEffort("google/gemini-4-neon", 
 check("neon null effort is omitted", wireReasoningEffort("google/gemini-4-neon", null) === undefined);
 check("neon token omitted effort is low", wireReasoningEffort("neon", undefined) === "low");
 check("3.8 flash thinks", geminiHonorsThinking("gemini-3.8-flash"));
+check("helium thinks", geminiHonorsThinking("gemini-helium"));
+check("or helium thinks", geminiHonorsThinking("google/gemini-helium"));
 check("hydrogen thinks", geminiHonorsThinking("gemini-4-hydrogen"));
 check("or hydrogen thinks", geminiHonorsThinking("google/gemini-4-hydrogen"));
 check("pro-latest thinks", geminiHonorsThinking("gemini-pro-latest"));
@@ -28,6 +30,9 @@ check("sonnet is not gemini thinking", !geminiHonorsThinking("~anthropic/claude-
 
 check("flash does not ask priority", !geminiRequestsPriority("~google/gemini-flash-latest"));
 check("3.8 flash does not ask priority", !geminiRequestsPriority("gemini-3.8-flash"));
+check("helium does not ask priority", !geminiRequestsPriority("gemini-helium"));
+check("or helium does not ask priority", !geminiRequestsPriority("google/gemini-helium"));
+check("helium explicit medium effort honored", wireReasoningEffort("google/gemini-helium", "medium") === "medium");
 check("hydrogen does not ask priority", !geminiRequestsPriority("gemini-4-hydrogen"));
 check("or hydrogen does not ask priority", !geminiRequestsPriority("google/gemini-4-hydrogen"));
 check("hydrogen explicit medium effort honored", wireReasoningEffort("google/gemini-4-hydrogen", "medium") === "medium");

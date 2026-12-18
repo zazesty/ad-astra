@@ -22,8 +22,8 @@ import {
   CLASSIFIER_FALLBACK_MODELS,
 } from "./oracleClassifier.js";
 import {
-  GEMINI_HYDROGEN_OR,
-  GEMINI_HYDROGEN_DIRECT,
+  GEMINI_HELIUM_OR,
+  GEMINI_HELIUM_DIRECT,
 } from "./modelPins.js";
 import {
   classifyError,
@@ -289,8 +289,8 @@ async function runLeg(
       isGrokLeg
         ? "grok"
         : (leg.transport === "direct" || (leg.transport == null && opts.geminiTransport === "direct"))
-          ? GEMINI_HYDROGEN_DIRECT
-          : GEMINI_HYDROGEN_OR;
+          ? GEMINI_HELIUM_DIRECT
+          : GEMINI_HELIUM_OR;
     void recordSeatMetric({
       ts: new Date().toISOString(),
       tool: "research_fanout",
@@ -332,13 +332,13 @@ async function runLeg(
           };
           const callOnce = () =>
             opts.geminiTransport === "openrouter"
-              ? callOpenRouter(opts.openrouterApiKey, GEMINI_HYDROGEN_OR, plan.query, {
+              ? callOpenRouter(opts.openrouterApiKey, GEMINI_HELIUM_OR, plan.query, {
                   ...geminiOpts,
                   grounded: true,
                 })
               : callGemini(geminiClient, plan.query, {
                   ...geminiOpts,
-                  model: GEMINI_HYDROGEN_DIRECT,
+                  model: GEMINI_HELIUM_DIRECT,
                 });
 
           const r = await withGroundingRetry(callOnce, {
@@ -464,7 +464,7 @@ export function registerResearchFanout(server: any, opts: RegisterOpts) {
           "Strategy/opinion/tradeoffs → ask_panel with specs omitted. Live X search (grok_x_search) is deprecated; " +
           "use web-grounded search (model:'neon', grounded:true or research_fanout) instead. Re-scope vague prompts " +
           "first. Trivial textbook constants may fail with grounding_miss, degraded:true and no answer. Flow: " +
-          "decompose up to max_legs (fewer when sufficient), run independent parallel web-grounded Gemini 4 Hydrogen " +
+          "decompose up to max_legs (fewer when sufficient), run independent parallel web-grounded Gemini Helium " +
           "legs, then merge with citation union; no nested tools. synthesize:false returns raw legs. Independent " +
           "failures yield partial results and degraded/slots_status. Inspect route.elapsed_ms, legs[].status, " +
           "citations[] and degraded. Healthy complex runs often take 30–45s; outer budgets are client-dependent " +

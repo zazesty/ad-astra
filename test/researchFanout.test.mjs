@@ -11,7 +11,7 @@ import {
   summarizeLegs,
 } from "../build/researchFanout.js";
 import { withTimeout, remainingMs, seatBudgetMs } from "../build/timeouts.js";
-import { GEMINI_HYDROGEN_OR, GEMINI_HYDROGEN_DIRECT } from "../build/modelPins.js";
+import { GEMINI_HELIUM_OR, GEMINI_HELIUM_DIRECT, GEMINI_HYDROGEN_OR, GEMINI_HYDROGEN_DIRECT } from "../build/modelPins.js";
 
 let pass = 0;
 let fail = 0;
@@ -38,6 +38,8 @@ const plans = ensureForceX([{ query: "q", mode: "gemini_grounded" }], true, 4);
 check("ensureForceX is a deprecated no-op (no grok_x added)", plans.length === 1 && !plans.some((p) => p.mode === "grok_x"));
 check("ensureForceX preserves leg count at max=1", ensureForceX([{ query: "q", mode: "gemini_grounded" }], true, 1).length === 1);
 check("MAX_LEGS_HARD is 5", MAX_LEGS_HARD === 5);
+check("GEMINI_HELIUM_OR is google/gemini-helium", GEMINI_HELIUM_OR === "google/gemini-helium");
+check("GEMINI_HELIUM_DIRECT is gemini-helium", GEMINI_HELIUM_DIRECT === "gemini-helium");
 check("GEMINI_HYDROGEN_OR is google/gemini-4-hydrogen", GEMINI_HYDROGEN_OR === "google/gemini-4-hydrogen");
 check("GEMINI_HYDROGEN_DIRECT is gemini-4-hydrogen", GEMINI_HYDROGEN_DIRECT === "gemini-4-hydrogen");
 

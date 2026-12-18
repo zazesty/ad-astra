@@ -36,7 +36,7 @@ export const DEFAULT_GEMINI_MODEL = "gemini-4-neon";
 export const DEFAULT_OPENROUTER_GEMINI_MODEL = "google/gemini-4-neon";
 
 /**
- * Gemini 3 Flash, Pro, Gemini 4 Hydrogen, Argon, and Neon accept thinking
+ * Gemini 3 Flash, Pro, Gemini Helium, Gemini 4 Hydrogen, Argon, and Neon accept thinking
  * levels. Flash-Lite stays on its own minimal default (the classifier).
  * Gemini 2.5 Flash 400s on thinkingLevel.
  */
@@ -44,7 +44,7 @@ export function geminiHonorsThinking(model: string): boolean {
   if (!/gemini/i.test(model)) return false;
   if (/lite/i.test(model)) return false;
   if (/2\.5/.test(model)) return false;
-  return /flash/i.test(model) || /hydrogen/i.test(model) || /argon/i.test(model) || /neon/i.test(model) || /pro-latest/i.test(model) || /-pro\b/i.test(model);
+  return /flash/i.test(model) || /helium/i.test(model) || /hydrogen/i.test(model) || /argon/i.test(model) || /neon/i.test(model) || /pro-latest/i.test(model) || /-pro\b/i.test(model);
 }
 
 /**

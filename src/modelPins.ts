@@ -48,6 +48,8 @@ export const GEMINI_FLASH_LITE_VER = "3.5-flash-lite";
 export const GEMINI_FLASH_LITE_OR = `google/gemini-${GEMINI_FLASH_LITE_VER}` as const;
 export const GEMINI_FLASH_LITE_DIRECT = "gemini-flash-lite-latest" as const;
 
+export const GEMINI_HELIUM_OR = "google/gemini-helium";
+export const GEMINI_HELIUM_DIRECT = "gemini-helium";
 export const GEMINI_HYDROGEN_OR = "google/gemini-4-hydrogen";
 export const GEMINI_HYDROGEN_DIRECT = "gemini-4-hydrogen";
 

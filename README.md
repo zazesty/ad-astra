@@ -12,7 +12,7 @@ memory, live prediction-market/RSS telemetry, and a pre-push live verification g
   answers back to synthesize yourself (or omit `specs` for classifier auto-routing).
   Per-spec backend (`grok` | `neon` | `sol` | `sonnet`; stale `argon`/`gemini`/`openai`/`opus` aliases remap safely), web grounding (`neon`),
   lens, `model_slug`. One spec failing doesn't fail the others.
-- **`research_fanout`** — multi-leg evidence/web fanout (`google/gemini-4-hydrogen` at medium effort).
+- **`research_fanout`** — multi-leg evidence/web fanout (`google/gemini-helium` at medium effort).
 - **`get_odds`** — live prediction-market odds. Defaults: Polymarket + Kalshi (real money). Optional sources: Manifold (play-money mana), Metaculus (community forecast, forecaster count), and PredictIt (real money; no published volume).
 - **`get_news_digest`** — on-demand, *compressed* read of a curated RSS feed list
   (AI/frontier, macro/heterodox, light industry). Fetches the last N days, dedupes,
@@ -39,7 +39,7 @@ All config is via environment variables in `/etc/grok-mcp.env` (template:
 
 | Var | Purpose |
 | --- | --- |
-| `OPENROUTER_API_KEY` | Primary inference gateway (Grok `x-ai/grok-4.7`, Sol, Sonnet, Neon/Hydrogen via OR). |
+| `OPENROUTER_API_KEY` | Primary inference gateway (Grok `x-ai/grok-4.7`, Sol, Sonnet, Neon/Helium via OR). |
 | `GEMINI_API_KEY` | Gemini on the **direct** transport (`@google/genai` SDK) & OR→direct failover. |
 | `GEMINI_TRANSPORT` | `openrouter` (default) or `direct` — see below. |
 | `MCP_PATH` | Mount path(s). Treat as a credential. |
@@ -62,7 +62,7 @@ for Gemini changes. Grok (`x-ai/grok-4.7`) always routes via OpenRouter.
   (Settings → Integrations) so `google/*` calls route through it and bill your AI
   Studio credits (a small BYOK surcharge may apply). When credits eventually run
   out, switching to OpenRouter's own billing is a dashboard change, no code edit.
-  - Model slugs: `google/gemini-4-neon` (panel seat & unknown-caller synthesize judge at low effort, no `service_tier`), `google/gemini-4-hydrogen` (`research_fanout` grounded legs at medium effort), and `google/gemini-3.5-flash-lite` (classifier). *(Historical 2026-06 validation originally ran against `gemini-pro-latest`.)*
+  - Model slugs: `google/gemini-4-neon` (panel seat & unknown-caller synthesize judge at low effort, no `service_tier`), `google/gemini-helium` (`research_fanout` grounded legs at medium effort), and `google/gemini-3.5-flash-lite` (classifier). *(Historical 2026-06 validation originally ran against `gemini-pro-latest`.)*
   - Reasoning: mapped to OpenRouter's unified `reasoning: { effort }`
     (`low|medium|high`, seat-configured).
   - **Grounding pins `engine:"native"`** — i.e. Gemini's own Google Search
