@@ -173,7 +173,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
       description:
         "Ask one question across models for independent answers, opinions or tradeoffs; use research_fanout for " +
           "multi-hop evidence. Omit specs to let the classifier select 2–4 frontier seats, with caller-family avoidance " +
-          "in the reasoning pool: Grok, Opus, Neon and Sol, with Meta Muse Wonder as the 4th seat. min_perspectives " +
+          "in the reasoning pool: Opus/Neon first (by caller family), Meta Muse Wonder second, then Grok/Neon/Sol. min_perspectives " +
           "requests up to 8; above four repeats the same four families. Or supply nonempty specs to name models; each " +
           "answers the shared prompt unless overridden by its spec. Named specs cannot be combined with " +
           "min_perspectives, force_grounding, engine or fusion_preset. Default: raw labeled answers for you to " +
@@ -181,7 +181,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
           "grounded:true or force_grounding for live web search. Auto-path web grounding: force_grounding or " +
           "classifier selection for live facts. engine:'fusion' is a slower contested-question escalation, available " +
           "only when specs is omitted. Effort and temperature are not caller knobs. See system/lens fields for " +
-          "instruction precedence. Required retrieval seats and the auto-beta wildcard may still match the caller " +
+          "instruction precedence. Required retrieval seats may still match the caller " +
           "family.",
       inputSchema: {
         prompt: z

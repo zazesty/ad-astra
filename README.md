@@ -39,7 +39,7 @@ All config is via environment variables in `/etc/grok-mcp.env` (template:
 
 | Var | Purpose |
 | --- | --- |
-| `OPENROUTER_API_KEY` | Primary inference gateway (Grok `x-ai/grok-4.7`, Sol, Sonnet, Neon/Helium via OR). |
+| `OPENROUTER_API_KEY` | Primary inference gateway (Grok `x-ai/grok-4.7`, Sol, Opus, Muse Wonder, Neon/Helium via OR). |
 | `GEMINI_API_KEY` | Gemini on the **direct** transport (`@google/genai` SDK) & OR→direct failover. |
 | `GEMINI_TRANSPORT` | `openrouter` (default) or `direct` — see below. |
 | `MCP_PATH` | Mount path(s). Treat as a credential. |
@@ -48,7 +48,7 @@ All config is via environment variables in `/etc/grok-mcp.env` (template:
 ## Gemini transport: OpenRouter (BYOK, default) vs direct
 
 
-Panel synthesis uses the first second-opinion model for the caller family (Grok callers → Sonnet; Claude, OpenAI, and Google callers → Grok; unknown → Neon). Google callers skip automatic Neon grounding; explicitly forced grounding uses a non-Gemini web-grounded seat.
+Panel synthesis uses the first second-opinion model for the caller family (Grok, OpenAI, and Google callers → Opus; Claude and unknown callers → Neon). Auto-fill seats Meta Muse Wonder second after the lead voice. Google callers skip automatic Neon grounding; explicitly forced grounding uses a non-Gemini web-grounded seat.
 
 `ask_panel`'s **neon** specs can reach Google two ways, chosen by
 `GEMINI_TRANSPORT`. **External behavior of `ask_panel` is identical either way** —
@@ -62,7 +62,7 @@ for Gemini changes. Grok (`x-ai/grok-4.7`) always routes via OpenRouter.
   (Settings → Integrations) so `google/*` calls route through it and bill your AI
   Studio credits (a small BYOK surcharge may apply). When credits eventually run
   out, switching to OpenRouter's own billing is a dashboard change, no code edit.
-  - Model slugs: `google/gemini-4-neon` (panel seat & unknown-caller synthesize judge at low effort, no `service_tier`), `google/gemini-helium` (`research_fanout` grounded legs at medium effort), and `google/gemini-3.5-flash-lite` (classifier). *(Historical 2026-06 validation originally ran against `gemini-pro-latest`.)*
+  - Model slugs: `google/gemini-4-neon` (panel seat & unknown-caller synthesize judge at low effort, no `service_tier`), `google/gemini-helium` (`research_fanout` grounded legs at medium effort), and `gemini-flash-lite-latest` direct primary → `google/gemini-3.5-flash-lite` OR fallback (classifier). *(Historical 2026-06 validation originally ran against `gemini-pro-latest`.)*
   - Reasoning: mapped to OpenRouter's unified `reasoning: { effort }`
     (`low|medium|high`, seat-configured).
   - **Grounding pins `engine:"native"`** — i.e. Gemini's own Google Search
@@ -107,7 +107,7 @@ Two unknowns were gated before flipping the default to `openrouter`:
   So grounded Gemini also routes through OpenRouter; no direct-path fallback was
   needed.
 
-The Gemini pins above are unprefixed OpenRouter slugs. The floating aliases `~openai/gpt-sol-latest` and `~anthropic/claude-sonnet-latest` retain the literal `~`.
+The Gemini pins above are unprefixed OpenRouter slugs. The floating aliases `~openai/gpt-sol-latest` and `~anthropic/claude-opus-latest` retain the literal `~`.
 
 ## News digest (`get_news_digest`)
 
