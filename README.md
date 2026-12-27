@@ -16,11 +16,12 @@ memory, live prediction-market/RSS telemetry, and a pre-push live verification g
 - **`get_odds`** — live prediction-market odds. Defaults: Polymarket + Kalshi (real money). Optional sources: Manifold (play-money mana), Metaculus (community forecast, forecaster count), and PredictIt (real money; no published volume).
 - **`get_news_digest`** — on-demand, *compressed* read of a curated RSS feed list
   (AI/frontier, macro/heterodox, light industry). Fetches the last N days, dedupes,
-  has the LLM **compress** (not amplify) into a short digest, emails it once (Resend)
-  and returns it inline. **Never web-searches** — the curated `feeds.json` is the
+  has the LLM **compress** (not amplify) into a short digest, and emails it via Resend
+  (`email:true` default returns only a short confirmation to save context; returns inline
+  if `email:false` or if sending fails). **Never web-searches** — the curated `feeds.json` is the
   whole source list, by design. Quiet-when-quiet; on-demand only (no schedule). See
   [News digest](#news-digest-get_news_digest) below.
-- **`get_metrics`** — latency/spend/telemetry summary over logged tool calls.
+- **`get_metrics`** — latency, grounding-miss, failover/timeout, and error-class summary over logged `oracle`/`panel` and `research_fanout` seat calls.
 - **`memory_search` / `memory_retrieve` / `memory_upsert` / `memory_list`** — shared `/root/memory` KB tools (`memory://index` resource).
 - **`standing_todo_add`** — add-only signed park onto the open work board.
 - **`standing_todo_update`** — append a timestamped note or update `next`, `priority`, or `blocked_on` on an open standing todo.
@@ -41,7 +42,7 @@ All config is via environment variables in `/etc/grok-mcp.env` (template:
 | --- | --- |
 | `OPENROUTER_API_KEY` | Primary inference gateway (Grok `x-ai/grok-4.7`, Sol, Opus, Muse Wonder, Neon/Helium via OR). |
 | `GEMINI_API_KEY` | Gemini on the **direct** transport (`@google/genai` SDK) & OR→direct failover. |
-| `GEMINI_TRANSPORT` | `openrouter` (default) or `direct` — see below. |
+| `GEMINI_TRANSPORT` | `openrouter` (prod env default) or `direct` (code fallback when unset) — see below. |
 | `MCP_PATH` | Mount path(s). Treat as a credential. |
 | `RESEND_API_KEY`, `NOTIFY_EMAIL_TO` | Alert email (scripts) **and** `get_news_digest` delivery. `NOTIFY_EMAIL_FROM` optional. |
 

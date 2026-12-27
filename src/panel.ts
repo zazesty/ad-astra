@@ -197,8 +197,8 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
         synthesize: z
           .boolean()
           .optional()
-          .describe("true: one merged answer, judged by gemini-4-neon. Default false: raw labeled answers. research_fanout " +
-          "defaults to true."),
+          .describe("true: one merged answer, judged by the caller family's first second-opinion model (Opus for Grok/OpenAI/Google; " +
+          "gemini-4-neon for Claude/unknown). Default false: raw labeled answers. research_fanout defaults to true."),
         system: z
           .string()
           .optional()
@@ -224,7 +224,8 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
         force_grounding: z
           .boolean()
           .optional()
-          .describe("Auto path only: add a web-grounded Gemini/Google Search seat that errors when no citations return."),
+          .describe("Auto path only: add a web-grounded search seat (Gemini/Google Search, or non-Gemini GPT web search for Google " +
+          "callers) that errors when no citations return."),
         engine: z
           .enum(["fusion"])
           .optional()
