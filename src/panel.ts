@@ -177,7 +177,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
           "requests up to 8; above four repeats the same four families. Or supply nonempty specs to name models; each " +
           "answers the shared prompt unless overridden by its spec. Named specs cannot be combined with " +
           "min_perspectives, force_grounding, engine or fusion_preset. Always returns raw labeled answers for you to " +
-          "synthesize (synthesize is deprecated and ignored). Live X (grok_x_search) is deprecated; use model:'neon', " +
+          "synthesize. Live X (grok_x_search) is deprecated; use model:'neon', " +
           "grounded:true or force_grounding for live web search. Auto-path web grounding: force_grounding or " +
           "classifier selection for live facts. engine:'fusion' is a slower contested-question escalation, available " +
           "only when specs is omitted. Effort and temperature are not caller knobs. See system/lens fields for " +
@@ -194,11 +194,6 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
           .optional()
           .describe("Named model seats (1–8), or omit for auto-fill. Each answers prompt unless its spec overrides it. An empty " +
           "array fails."),
-        synthesize: z
-          .boolean()
-          .optional()
-          .describe("Deprecated (no-op; ignored). ask_panel always returns raw labeled answers for the caller to synthesize. " +
-          "Will be removed from the schema at the next URL rotation."),
         system: z
           .string()
           .optional()
@@ -247,7 +242,6 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
     async (args: {
       prompt: string;
       specs?: z.infer<typeof specSchema>[];
-      synthesize?: boolean;
       system?: string;
       min_perspectives?: number;
       lens?: string;
@@ -270,9 +264,6 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
           }],
           isError: true,
         };
-      }
-      if (args.synthesize) {
-        console.error("[ask_panel] DEPRECATED: synthesize is deprecated and ignored; returning raw labeled answers.");
       }
       if (!named) {
         try {
@@ -595,7 +586,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
           "OpenRouter stalled on at least one Gemini seat; direct-gemini failover recovered.";
       }
 
-      // synthesize is soft-deprecated (no-op): always return raw labeled results.
+      // Always return raw labeled results.
       const body = recovery_note ? { recovery_note, results } : results;
       return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }] };
     },
