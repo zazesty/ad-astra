@@ -204,12 +204,10 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   // Classifier high effort does NOT touch seat effort — Neon/Grok/Opus/Muse stay low, Sol medium
   const s = buildSlots(C({ reasoning_effort: "high", suggested_panel_n: 4 }), {});
   ok(s.every((x) => x.reasoning_effort === (/neon|argon|grok|muse|opus/i.test(x.model_slug) ? "low" : "medium")), "classifier high does not alter standing defaults (neon/grok/opus/muse low, sol medium)");
-  const sWithGrok = buildSlots(C({ reasoning_effort: "high", suggested_panel_n: 3 }), { caller_family: "claude" });
+  const sWithGrok = buildSlots(C({ reasoning_effort: "high", suggested_panel_n: 3 }), { caller_family: "google" });
   const grok = sWithGrok.find((x) => x.model_slug === "x-ai/grok-4.7");
   ok(grok && grok.reasoning_effort === "low", "grok stays at default low under classifier high");
-  const neon = sWithGrok.find((x) => /neon/i.test(x.model_slug));
-  ok(neon && neon.reasoning_effort === "low", "neon stays at default low under classifier high");
-  const sExplicit = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "claude", reasoning_effort: "high" });
+  const sExplicit = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "google", reasoning_effort: "high" });
   const grokExplicit = sExplicit.find((x) => x.model_slug === "x-ai/grok-4.7");
   ok(grokExplicit && grokExplicit.reasoning_effort === "high", "explicit reasoning_effort sets Grok to high");
 }
@@ -228,24 +226,6 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
 }
 
 
-{
-  // Caller awareness (Proposal A): Claude caller -> Neon, Muse Wonder, Grok (no Claude seat)
-  const s = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "claude" });
-  ok(s.length === 3, "claude caller n=3");
-  ok(/gemini/i.test(s[0].model_slug), "claude caller: neon leads");
-  ok(s[1].model_slug === "meta/muse-wonder", "claude caller: muse-wonder second");
-  ok(s[2].provider === "openrouter" && s[2].model_slug === "x-ai/grok-4.7", "claude caller: grok third via OR");
-  ok(!s.some((x) => /claude|sonnet|opus/i.test(x.model_slug)), "claude caller: no claude seat");
-}
-{
-  // Caller awareness (Proposal A): OpenAI caller -> Opus, Muse Wonder, Grok (no GPT seat)
-  const s = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "openai" });
-  ok(s.length === 3, "openai caller n=3");
-  ok(/opus/i.test(s[0].model_slug), "openai caller: opus leads");
-  ok(s[1].model_slug === "meta/muse-wonder", "openai caller: muse-wonder second");
-  ok(s[2].provider === "openrouter" && s[2].model_slug === "x-ai/grok-4.7", "openai caller: grok third via OR");
-  ok(!s.some((x) => /gpt/i.test(x.model_slug)), "openai caller: no gpt seat");
-}
 {
   // Caller awareness (Proposal A): Google caller -> Opus, Muse Wonder, Grok (no Gemini seat)
   const s = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "google" });
@@ -268,27 +248,23 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   // Caller awareness floor-to-2 (Proposal A: fast/reliable pairs on 2-seat calls)
   const sGrok = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "grok" });
   ok(sGrok.length === 2 && /opus/i.test(sGrok[0].model_slug) && sGrok[1].model_slug === "meta/muse-wonder", "grok caller panel_n=1 floors to 2 (opus + muse)");
-  const sClaude = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "claude" });
-  ok(sClaude.length === 2 && /gemini/i.test(sClaude[0].model_slug) && sClaude[1].model_slug === "meta/muse-wonder", "claude caller panel_n=1 floors to 2 (neon + muse)");
-  const sOpenai = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "openai" });
-  ok(sOpenai.length === 2 && /opus/i.test(sOpenai[0].model_slug) && sOpenai[1].model_slug === "meta/muse-wonder", "openai caller panel_n=1 floors to 2 (opus + muse)");
   const sGoogle = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "google" });
   ok(sGoogle.length === 2 && /opus/i.test(sGoogle[0].model_slug) && sGoogle[1].model_slug === "meta/muse-wonder", "google caller panel_n=1 floors to 2 (opus + muse)");
 }
 {
-  // Deprecated needs_x adds gemini-grounded -> Claude caller fills Muse Wonder next
-  const s = buildSlots(C({ needs_x: true, suggested_panel_n: 2 }), { caller_family: "claude" });
+  // Deprecated needs_x adds gemini-grounded -> Grok caller fills Opus next
+  const s = buildSlots(C({ needs_x: true, suggested_panel_n: 2 }), { caller_family: "grok" });
   ok(s[0].id === "gemini-grounded", "gemini-grounded capability seat leads");
-  ok(s[1].provider === "openrouter" && s[1].model_slug === "meta/muse-wonder", "next reasoning seat for Claude caller is muse-wonder");
+  ok(s[1].provider === "openrouter" && /opus/i.test(s[1].model_slug), "next reasoning seat for Grok caller is opus");
 }
 
 console.log("\nUnit: buildRoutePlan");
 {
-  const s = buildSlots(C({ needs_x: true, needs_grounding: true, domains: ["econ"], rationale: "rx" }), { caller_family: "claude", min_perspectives: 3 });
+  const s = buildSlots(C({ needs_x: true, needs_grounding: true, domains: ["econ"], rationale: "rx" }), { caller_family: "google", min_perspectives: 3 });
   const r = buildRoutePlan(s, C({ needs_x: true, needs_grounding: true, domains: ["econ"], rationale: "rx" }), "classifier", "google/gemini-3.5-flash-lite");
   ok(r.mode === "panel" && r.panel_n === 3, "mode/panel_n from seat count");
-  ok(r.used_x_search === false && r.used_grounding === true, "deprecated needs_x leaves used_x_search false, used_grounding true");
-  ok(r.models.includes("x-ai/grok-4.7"), "claude 3-seat panel records x-ai/grok-4.7 in models[]");
+  ok(r.used_x_search === false && r.used_grounding === false, "google caller suppresses auto-only grounding");
+  ok(r.models.includes("x-ai/grok-4.7"), "google 3-seat panel records x-ai/grok-4.7 in models[]");
   ok(r.source === "classifier" && r.classifier_model === "google/gemini-3.5-flash-lite", "decided-by recorded");
   ok(r.classifier_error === undefined, "no error on clean path");
   ok(r.domains[0] === "econ" && r.rationale === "rx", "domains/rationale telemetry carried");
@@ -439,8 +415,6 @@ console.log("\nUnit: caller_family=google never seats Neon (auto grounding & for
 console.log("\nUnit: synthesizeJudgeSlug — first in line for second perspectives");
 {
   ok(/opus/i.test(synthesizeJudgeSlug("grok")), "grok caller judge → opus");
-  ok(/gemini-4-neon/i.test(synthesizeJudgeSlug("claude")), "claude caller judge → neon");
-  ok(/opus/i.test(synthesizeJudgeSlug("openai")), "openai caller judge → opus");
   ok(/opus/i.test(synthesizeJudgeSlug("google")), "google caller judge → opus");
   ok(/gemini-4-neon/i.test(synthesizeJudgeSlug("unknown")), "unknown caller judge → neon fallback");
 

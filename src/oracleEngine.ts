@@ -88,7 +88,7 @@ export interface OracleOverrides {
   force_grounding?: boolean; // force a grounded-Gemini seat (Google-native via OR)
   synthesize?: boolean;     // true → merge into one answer (headless callers); default raw
   exclude_family?: string;  // legacy string override
-  caller_family?: CallerFamily; // caller family: grok, claude, openai, google
+  caller_family?: CallerFamily; // caller family: grok, google, unknown
   engine?: "fusion";        // opt-in OR Fusion reasoning engine (replaces reasoning pool)
   fusion_preset?: FusionPreset; // fusion panel tier; ignored unless engine:"fusion"
 }
@@ -201,13 +201,11 @@ function panelFillPool(existing: Seat[]): string[] {
 
 /**
  * DEFAULT reasoning fill (Proposal A, 2026-12-14):
- * - Seat 1-2 (straightforward): fast, 0-timeout frontier voices (Opus/Neon + Muse Wonder).
- * - Seat 3 (contested): Grok joins for non-Grok callers (ideological heterogeneity).
- * - Seat 4 (high-stakes): remaining family (Sol or Neon).
+ * - Seat 1-2 (straightforward): fast, 0-timeout frontier voices (Opus + Muse Wonder).
+ * - Seat 3 (contested): Neon for Grok callers; Grok for Google callers (ideological heterogeneity).
+ * - Seat 4 (high-stakes): Sol (med).
  *
  *   Grok caller:   opus (low) · muse (low) · neon (low) · sol (med)
- *   Claude caller: neon (low) · muse (low) · grok (low) · sol (med)
- *   OpenAI caller: opus (low) · muse (low) · grok (low) · neon (low)
  *   Google caller: opus (low) · muse (low) · grok (low) · sol (med)
  */
 export const GROK_CALLER_PATTERN = [
@@ -215,20 +213,6 @@ export const GROK_CALLER_PATTERN = [
   MUSE_WONDER_OPENROUTER_SLUG,
   GEMINI_PRO_SLUG,
   GPT_SLUG,
-];
-
-export const CLAUDE_CALLER_PATTERN = [
-  GEMINI_PRO_SLUG,
-  MUSE_WONDER_OPENROUTER_SLUG,
-  GROK_OPENROUTER_SLUG,
-  GPT_SLUG,
-];
-
-export const OPENAI_CALLER_PATTERN = [
-  CLAUDE_OPUS_OPENROUTER_SLUG,
-  MUSE_WONDER_OPENROUTER_SLUG,
-  GROK_OPENROUTER_SLUG,
-  GEMINI_PRO_SLUG,
 ];
 
 export const GOOGLE_CALLER_PATTERN = [
@@ -257,18 +241,12 @@ function familyAlreadySeated(existing: Seat[], slug: string): boolean {
 export function resolveCallerFamily(ov: OracleOverrides): CallerFamily {
   if (ov.caller_family) return ov.caller_family;
   if (ov.exclude_family === "grok") return "grok";
-  if (ov.exclude_family === "claude" || ov.exclude_family === "sonnet") return "claude";
-  if (ov.exclude_family === "openai" || ov.exclude_family === "gpt" || ov.exclude_family === "sol") return "openai";
   if (ov.exclude_family === "google" || ov.exclude_family === "gemini" || ov.exclude_family === "argon" || ov.exclude_family === "neon") return "google";
   return "unknown";
 }
 
 export function patternForCaller(caller: CallerFamily): string[] {
   switch (caller) {
-    case "claude":
-      return CLAUDE_CALLER_PATTERN;
-    case "openai":
-      return OPENAI_CALLER_PATTERN;
     case "google":
       return GOOGLE_CALLER_PATTERN;
     case "grok":
@@ -828,7 +806,7 @@ function recordOracleMetrics(
 }
 
 /** Judge model for synthesize:true — whoever is first in line for second
- *  perspectives for the caller family (Grok/OpenAI/Google → Opus, Claude → Neon).
+ *  perspectives for the caller family (Grok/Google → Opus).
  *  Unknown callers fall back to gemini-4-neon at low effort. */
 export function synthesizeJudgeSlug(caller: CallerFamily = "unknown"): string {
   if (caller === "unknown") return GEMINI_PRO_SLUG;
