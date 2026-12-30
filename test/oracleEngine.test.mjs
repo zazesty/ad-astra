@@ -46,7 +46,7 @@ console.log("\nUnit: buildSlots — base / capabilities");
 {
   const s = buildSlots(C(), {});
   ok(s.length === 2, "auto-fill always draws at least 2 perspectives even when classifier says 1");
-  ok(/opus/i.test(s[0].model_slug) && s[1].model_slug === "meta/muse-wonder", "default 2-seat head: opus then muse-wonder");
+  ok(s[0].model_slug === "meta/muse-wonder" && /gemini/i.test(s[1].model_slug), "default 2-seat head: muse-wonder then neon");
   const sOne = buildSlots(C(), { n: 1 });
   ok(sOne.length === 1 && sOne[0].id === "auto", "internal n=1 still yields single auto seat");
   ok(sOne[0].provider === "openrouter", "auto seat is openrouter");
@@ -80,53 +80,53 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   ok(s.some((x) => x.model_slug === "meta/muse-wonder"), "default panel includes muse-wonder");
 }
 {
-  // Proposal A 4-seat Grok caller: opus → muse → neon → sol
+  // Option A 4-seat Grok caller: muse → neon → sol → opus
   const s = buildSlots(C({ suggested_panel_n: 4 }), {});
   ok(s.length === 4, "panel_n=4 → 4 seats");
-  ok(/opus/i.test(s[0].model_slug) && s[1].model_slug === "meta/muse-wonder", "default 4-seat head: opus then muse-wonder");
-  ok(/gemini/i.test(s[2].model_slug), "neon is 3rd");
-  ok(/gpt/i.test(s[3].model_slug), "sol is 4th");
+  ok(s[0].model_slug === "meta/muse-wonder" && /gemini/i.test(s[1].model_slug), "default 4-seat head: muse-wonder then neon");
+  ok(/gpt/i.test(s[2].model_slug), "sol is 3rd");
+  ok(/opus/i.test(s[3].model_slug), "opus is 4th");
   ok(!s.some((x) => x.provider === "grok-direct" && !x.grok_grounding), "default 4-seat: still no grok-direct reasoning");
 }
 {
-  // Seats 5+ repeat Opus, Muse Wonder, Neon, Sol.
+  // Seats 5+ repeat Muse Wonder, Neon, Sol, Opus.
   const s = buildSlots(C(), { n: 8 });
   ok(s.length === 8, "n=8 → 8 seats");
-  ok(/opus/i.test(s[4].model_slug), "5th seat repeats opus");
-  ok(s[5].model_slug === "meta/muse-wonder", "6th seat repeats muse-wonder");
-  ok(/gemini/i.test(s[6].model_slug), "7th seat repeats gemini");
-  ok(/gpt/i.test(s[7].model_slug), "8th seat repeats sol");
+  ok(s[4].model_slug === "meta/muse-wonder", "5th seat repeats muse-wonder");
+  ok(/gemini/i.test(s[5].model_slug), "6th seat repeats neon");
+  ok(/gpt/i.test(s[6].model_slug), "7th seat repeats sol");
+  ok(/opus/i.test(s[7].model_slug), "8th seat repeats opus");
   ok(new Set(s.map((x) => x.id)).size === 8, "repeating cycle keeps seat ids unique");
   ok(!s.some((x) => x.provider === "grok-direct"), "repeated cycle still has no grok opinion seat");
   const nine = buildSlots(C(), { n: 9 });
-  ok(/opus/i.test(nine[8].model_slug) && nine[8].id !== nine[0].id, "9th seat is opus again, with its own id");
+  ok(nine[8].model_slug === "meta/muse-wonder" && nine[8].id !== nine[0].id, "9th seat is muse-wonder again, with its own id");
 }
 {
-  // A grounded Gemini is seat 1. The fill starts at Opus, Muse Wonder, Sol, then Gemini returns on the next cycle.
+  // A grounded Gemini is seat 1. The fill starts at Muse Wonder, Sol, Opus, then Gemini returns on the next cycle.
   const s = buildSlots(C({ needs_grounding: true }), { n: 8 });
   ok(s[0].id === "gemini-grounded" && s[0].grounded === true, "grounded gemini leads");
-  ok(/opus/i.test(s[1].model_slug), "after grounded gemini the next seat is opus");
-  ok(s[2].model_slug === "meta/muse-wonder", "then muse-wonder");
-  ok(/gpt/i.test(s[3].model_slug), "then sol");
+  ok(s[1].model_slug === "meta/muse-wonder", "after grounded gemini the next seat is muse-wonder");
+  ok(/gpt/i.test(s[2].model_slug), "then sol");
+  ok(/opus/i.test(s[3].model_slug), "then opus");
   ok(/gemini/i.test(s[4].model_slug) && !s[4].grounded, "gemini returns on the next cycle as a reasoning seat");
-  ok(/gpt/i.test(s[7].model_slug), "8th seat is repeated sol");
+  ok(/opus/i.test(s[7].model_slug), "8th seat is repeated opus");
 }
 
 {
-  // default 2-seat: opus + muse-wonder
+  // default 2-seat: muse-wonder + neon
   const s = buildSlots(C({ suggested_panel_n: 2 }), {});
   ok(s.length === 2, "panel_n=2 → 2 seats");
-  ok(/opus/i.test(s[0].model_slug) && s[1].model_slug === "meta/muse-wonder", "default 2-seat: opus + muse-wonder");
+  ok(s[0].model_slug === "meta/muse-wonder" && /gemini/i.test(s[1].model_slug), "default 2-seat: muse-wonder + neon");
   ok(!s.some((x) => x.provider === "grok-direct"), "default 2-seat: no grok-direct");
 }
 {
-  // 3-seat Grok-primary: opus → muse-wonder → neon. sol waits for 4th.
+  // 3-seat Grok-primary: muse-wonder → neon → sol. opus waits for 4th.
   const s = buildSlots(C({ suggested_panel_n: 3 }), {});
   ok(s.length === 3, "panel_n=3 → 3 seats");
-  ok(/opus/i.test(s[0].model_slug), "default 3-seat: opus leads");
-  ok(s[1].model_slug === "meta/muse-wonder", "default 3-seat: muse-wonder second");
-  ok(/gemini/i.test(s[2].model_slug), "default 3-seat: neon is the third");
-  ok(!s.some((x) => /gpt/i.test(x.model_slug)), "default 3-seat: sol waits for 4th");
+  ok(s[0].model_slug === "meta/muse-wonder", "default 3-seat: muse-wonder leads");
+  ok(/gemini/i.test(s[1].model_slug), "default 3-seat: neon second");
+  ok(/gpt/i.test(s[2].model_slug), "default 3-seat: sol is the third");
+  ok(!s.some((x) => /opus/i.test(x.model_slug)), "default 3-seat: opus waits for 4th");
 }
 {
   // opt-in full cross-family for non-Grok callers (exclude_family none/off)
@@ -136,34 +136,34 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
   ok(/gpt/i.test(s[2].model_slug), "none: gpt third");
 }
 {
-  // deprecated needs_x adds gemini-grounded → filler adds sonnet, sol (no duplicate gemini)
+  // deprecated needs_x adds gemini-grounded → filler adds muse-wonder (no duplicate gemini)
   const s = buildSlots(C({ needs_x: true, suggested_panel_n: 2 }), {});
   ok(s[0].id === "gemini-grounded", "deprecated needs_x seats gemini-grounded first");
-  ok(/sonnet|claude/i.test(s[1].model_slug), "missing sonnet family is seeded next");
+  ok(s[1].model_slug === "meta/muse-wonder", "missing muse-wonder family is seeded next");
 }
 {
   // exclude_family:"grok" is legacy synonym for default Grok-primary pool
   const s1 = buildSlots(C({ suggested_panel_n: 1 }), { exclude_family: "grok" });
-  ok(s1.length === 2 && /opus/i.test(s1[0].model_slug) && s1[1].model_slug === "meta/muse-wonder", "grok-caller panel_n=1 floors to 2 seats (opus + muse-wonder)");
+  ok(s1.length === 2 && s1[0].model_slug === "meta/muse-wonder" && /gemini/i.test(s1[1].model_slug), "grok-caller panel_n=1 floors to 2 seats (muse-wonder + neon)");
   const sExact1 = buildSlots(C({ suggested_panel_n: 1 }), { exclude_family: "grok", n: 1 });
-  ok(sExact1.length === 1 && /opus/i.test(sExact1[0].model_slug), "grok-caller internal n=1 → single opus seat");
+  ok(sExact1.length === 1 && sExact1[0].model_slug === "meta/muse-wonder", "grok-caller internal n=1 → single muse-wonder seat");
 
   const s2 = buildSlots(C({ suggested_panel_n: 2 }), { exclude_family: "grok" });
   ok(s2.length === 2, "grok-caller n=2 → 2 seats");
   ok(s2.every((x) => x.provider !== "grok-direct" || !!x.grok_grounding), "grok-caller reasoning seats have NO grok-direct voice");
-  ok(/opus/i.test(s2[0].model_slug) && s2[1].model_slug === "meta/muse-wonder", "grok-caller n=2 → opus then muse-wonder");
+  ok(s2[0].model_slug === "meta/muse-wonder" && /gemini/i.test(s2[1].model_slug), "grok-caller n=2 → muse-wonder then neon");
 
   const s3 = buildSlots(C({ suggested_panel_n: 3 }), { exclude_family: "grok" });
   ok(s3.length === 3, "grok-caller n=3 → 3 seats");
-  ok(/gemini/i.test(s3[2].model_slug), "grok-caller n=3 → neon is the 3rd voice");
+  ok(/gpt/i.test(s3[2].model_slug), "grok-caller n=3 → sol is the 3rd voice");
   ok(!s3.some((x) => x.provider === "grok-direct" && !x.grok_grounding), "no grok-direct REASONING seat anywhere on a grok-caller panel");
 }
 {
-  // deprecated needs_x routes to gemini-grounded; reasoning fills opus -> muse-wonder on grok-caller panel
+  // deprecated needs_x routes to gemini-grounded; reasoning fills muse-wonder -> sol on grok-caller panel
   const s = buildSlots(C({ needs_x: true, suggested_panel_n: 3 }), { exclude_family: "grok" });
   ok(s[0].id === "gemini-grounded" && s[0].provider === "openrouter", "deprecated needs_x → gemini-grounded");
   ok(!s.slice(1).some((x) => x.provider === "grok-direct" || /grok/i.test(x.model_slug)), "no grok reasoning seat on grok-caller panel");
-  ok(/opus/i.test(s[1].model_slug) && s[2].model_slug === "meta/muse-wonder", "reasoning voices fill opus → muse-wonder after gemini-grounded");
+  ok(s[1].model_slug === "meta/muse-wonder" && /gpt/i.test(s[2].model_slug), "reasoning voices fill muse-wonder → sol after gemini-grounded");
 }
 {
   const s = buildSlots(C({ needs_x: true, suggested_panel_n: 3 }), {});
@@ -176,12 +176,12 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
 {
   const raised = buildSlots(C({ suggested_panel_n: 1 }), { min_perspectives: 3 });
   ok(raised.length === 3, "min_perspectives floors a 1-seat classifier to 3");
-  ok(/opus/i.test(raised[0].model_slug) && raised[1].model_slug === "meta/muse-wonder" && /gemini/i.test(raised[2].model_slug), "floor of 3 is opus, muse-wonder, neon");
+  ok(raised[0].model_slug === "meta/muse-wonder" && /gemini/i.test(raised[1].model_slug) && /gpt/i.test(raised[2].model_slug), "floor of 3 is muse-wonder, neon, sol");
   const kept = buildSlots(C({ suggested_panel_n: 4 }), { min_perspectives: 2 });
   ok(kept.length === 4, "min_perspectives does not shrink a larger classifier pick");
   const more = buildSlots(C({ suggested_panel_n: 1 }), { min_perspectives: 8 });
   ok(more.length === 8, "min_perspectives 8 is the opt-in second cycle");
-  ok(/gpt/i.test(more[3].model_slug) && /gpt/i.test(more[7].model_slug), "past four, the same four repeat");
+  ok(/opus/i.test(more[3].model_slug) && /opus/i.test(more[7].model_slug), "past four, the same four repeat");
 }
 {
   const s = buildSlots(C({ needs_x: true, needs_grounding: true }), { n: 1 });
@@ -227,35 +227,35 @@ console.log("\nUnit: buildSlots — panel sizing & overrides");
 
 
 {
-  // Caller awareness (Proposal A): Google caller -> Opus, Muse Wonder, Grok (no Gemini seat)
+  // Caller awareness (Option A): Google caller -> Muse Wonder, Sol, Grok (no Gemini seat; Opus 4th)
   const s = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "google" });
   ok(s.length === 3, "google caller n=3");
-  ok(/opus/i.test(s[0].model_slug), "google caller: opus leads");
-  ok(s[1].model_slug === "meta/muse-wonder", "google caller: muse-wonder second");
+  ok(s[0].model_slug === "meta/muse-wonder", "google caller: muse-wonder leads");
+  ok(/gpt/i.test(s[1].model_slug), "google caller: sol second");
   ok(s[2].provider === "openrouter" && s[2].model_slug === "x-ai/grok-4.7", "google caller: grok third via OR");
   ok(!s.some((x) => /gemini/i.test(x.model_slug)), "google caller: no gemini seat");
 }
 {
-  // Caller awareness (Proposal A): Grok caller -> Opus, Muse Wonder, Neon (no Grok seat)
+  // Caller awareness (Option A): Grok caller -> Muse Wonder, Neon, Sol (no Grok seat; Opus 4th)
   const s = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "grok" });
   ok(s.length === 3, "grok caller n=3");
-  ok(/opus/i.test(s[0].model_slug), "grok caller: opus leads");
-  ok(s[1].model_slug === "meta/muse-wonder", "grok caller: muse-wonder second");
-  ok(/gemini/i.test(s[2].model_slug), "grok caller: neon third");
+  ok(s[0].model_slug === "meta/muse-wonder", "grok caller: muse-wonder leads");
+  ok(/gemini/i.test(s[1].model_slug), "grok caller: neon second");
+  ok(/gpt/i.test(s[2].model_slug), "grok caller: sol third");
   ok(!s.some((x) => x.provider === "grok-direct" || /grok/i.test(x.model_slug)), "grok caller: no grok opinion seat");
 }
 {
-  // Caller awareness floor-to-2 (Proposal A: fast/reliable pairs on 2-seat calls)
+  // Caller awareness floor-to-2 (Option A: fast/reliable pairs on 2-seat calls)
   const sGrok = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "grok" });
-  ok(sGrok.length === 2 && /opus/i.test(sGrok[0].model_slug) && sGrok[1].model_slug === "meta/muse-wonder", "grok caller panel_n=1 floors to 2 (opus + muse)");
+  ok(sGrok.length === 2 && sGrok[0].model_slug === "meta/muse-wonder" && /gemini/i.test(sGrok[1].model_slug), "grok caller panel_n=1 floors to 2 (muse + neon)");
   const sGoogle = buildSlots(C({ suggested_panel_n: 1 }), { caller_family: "google" });
-  ok(sGoogle.length === 2 && /opus/i.test(sGoogle[0].model_slug) && sGoogle[1].model_slug === "meta/muse-wonder", "google caller panel_n=1 floors to 2 (opus + muse)");
+  ok(sGoogle.length === 2 && sGoogle[0].model_slug === "meta/muse-wonder" && /gpt/i.test(sGoogle[1].model_slug), "google caller panel_n=1 floors to 2 (muse + sol)");
 }
 {
-  // Deprecated needs_x adds gemini-grounded -> Grok caller fills Opus next
+  // Deprecated needs_x adds gemini-grounded -> Grok caller fills Muse Wonder next
   const s = buildSlots(C({ needs_x: true, suggested_panel_n: 2 }), { caller_family: "grok" });
   ok(s[0].id === "gemini-grounded", "gemini-grounded capability seat leads");
-  ok(s[1].provider === "openrouter" && /opus/i.test(s[1].model_slug), "next reasoning seat for Grok caller is opus");
+  ok(s[1].provider === "openrouter" && s[1].model_slug === "meta/muse-wonder", "next reasoning seat for Grok caller is muse-wonder");
 }
 
 console.log("\nUnit: buildRoutePlan");
@@ -404,7 +404,7 @@ console.log("\nUnit: caller_family=google never seats Neon (auto grounding & for
   ok(sAuto.length === 3, "google + needs_grounding keeps 3 seats");
   ok(!sAuto.some((x) => /gemini|neon/i.test(x.model_slug)), "google + needs_grounding never seats Gemini/Neon");
   ok(!sAuto.some((x) => x.grounded), "google + classifier-only needs_grounding drops auto grounded seat");
-  ok(/opus/i.test(sAuto[0].model_slug) && sAuto[1].model_slug === "meta/muse-wonder" && /grok/i.test(sAuto[2].model_slug), "google + needs_grounding fills opus → muse-wonder → grok");
+  ok(sAuto[0].model_slug === "meta/muse-wonder" && /gpt/i.test(sAuto[1].model_slug) && /grok/i.test(sAuto[2].model_slug), "google + needs_grounding fills muse-wonder → sol → grok");
 
   const sForced = buildSlots(C({ suggested_panel_n: 3 }), { caller_family: "google", force_grounding: true });
   ok(sForced.length === 3, "google + force_grounding keeps 3 seats");
@@ -414,8 +414,8 @@ console.log("\nUnit: caller_family=google never seats Neon (auto grounding & for
 
 console.log("\nUnit: synthesizeJudgeSlug — first in line for second perspectives");
 {
-  ok(/opus/i.test(synthesizeJudgeSlug("grok")), "grok caller judge → opus");
-  ok(/opus/i.test(synthesizeJudgeSlug("google")), "google caller judge → opus");
+  ok(/muse-wonder/i.test(synthesizeJudgeSlug("grok")), "grok caller judge → muse-wonder");
+  ok(/muse-wonder/i.test(synthesizeJudgeSlug("google")), "google caller judge → muse-wonder");
   ok(/gemini-4-neon/i.test(synthesizeJudgeSlug("unknown")), "unknown caller judge → neon fallback");
 
   const realFetch = globalThis.fetch;
@@ -439,8 +439,8 @@ console.log("\nUnit: synthesizeJudgeSlug — first in line for second perspectiv
     ];
     await assemble({ openrouterApiKey: "test-key" }, route, results, { synthesize: true, caller_family: "google" }, false);
     await assemble({ openrouterApiKey: "test-key" }, route, results, { synthesize: true, caller_family: "grok" }, false);
-    ok(/opus/i.test(models[0]), "assemble synthesize with caller_family=google uses opus judge (not neon)");
-    ok(/opus/i.test(models[1]), "assemble synthesize with caller_family=grok uses opus judge");
+    ok(/muse-wonder/i.test(models[0]), "assemble synthesize with caller_family=google uses muse-wonder judge (not neon)");
+    ok(/muse-wonder/i.test(models[1]), "assemble synthesize with caller_family=grok uses muse-wonder judge");
   } finally {
     globalThis.fetch = realFetch;
   }

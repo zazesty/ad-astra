@@ -27,7 +27,7 @@ import {
   type GeminiTransport,
 } from "./geminiCore.js";
 import { applyLens, buildLensMenu, normalizeLensName } from "./lenses.js";
-import { judgeLabeledAnswers, runOracle, type FusionPreset } from "./oracleEngine.js";
+import { runOracle, type FusionPreset } from "./oracleEngine.js";
 import {
   classifyError,
   familyFromSlug,
@@ -173,11 +173,11 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
       description:
         "Ask one question across models for independent answers, opinions or tradeoffs; use research_fanout for " +
           "multi-hop evidence. Omit specs to let the classifier select 2–4 frontier seats, with caller-family avoidance " +
-          "in the reasoning pool: Opus/Neon first (by caller family), Meta Muse Wonder second, then Grok/Neon/Sol. min_perspectives " +
+          "in the reasoning pool: Meta Muse Wonder first, then Neon/Sol (Grok caller) or Sol/Grok (Google caller), then Opus. min_perspectives " +
           "requests up to 8; above four repeats the same four families. Or supply nonempty specs to name models; each " +
           "answers the shared prompt unless overridden by its spec. Named specs cannot be combined with " +
-          "min_perspectives, force_grounding, engine or fusion_preset. Default: raw labeled answers for you to " +
-          "synthesize; synthesize:true merges them. Live X (grok_x_search) is deprecated; use model:'neon', " +
+          "min_perspectives, force_grounding, engine or fusion_preset. Always returns raw labeled answers for you to " +
+          "synthesize (synthesize is deprecated and ignored). Live X (grok_x_search) is deprecated; use model:'neon', " +
           "grounded:true or force_grounding for live web search. Auto-path web grounding: force_grounding or " +
           "classifier selection for live facts. engine:'fusion' is a slower contested-question escalation, available " +
           "only when specs is omitted. Effort and temperature are not caller knobs. See system/lens fields for " +
@@ -197,8 +197,8 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
         synthesize: z
           .boolean()
           .optional()
-          .describe("true: one merged answer, judged by the caller family's first second-opinion model (Opus for Grok/OpenAI/Google; " +
-          "gemini-4-neon for Claude/unknown). Default false: raw labeled answers. research_fanout defaults to true."),
+          .describe("Deprecated (no-op; ignored). ask_panel always returns raw labeled answers for the caller to synthesize. " +
+          "Will be removed from the schema at the next URL rotation."),
         system: z
           .string()
           .optional()
@@ -271,6 +271,9 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
           isError: true,
         };
       }
+      if (args.synthesize) {
+        console.error("[ask_panel] DEPRECATED: synthesize is deprecated and ignored; returning raw labeled answers.");
+      }
       if (!named) {
         try {
           const result = await runOracle(
@@ -283,7 +286,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
             },
             args.prompt,
             {
-              synthesize: args.synthesize,
+              synthesize: false,
               system: args.system,
               min_perspectives: args.min_perspectives,
               lens: args.lens,
@@ -592,39 +595,7 @@ export function registerAskPanel(server: any, opts: RegisterOpts) {
           "OpenRouter stalled on at least one Gemini seat; direct-gemini failover recovered.";
       }
 
-      if (args.synthesize) {
-        const oks = results.filter((r) => r.ok === true && typeof r.text === "string");
-        if (oks.length > 0) {
-          try {
-            const answer = await judgeLabeledAnswers(
-              {
-                xaiApiKey: opts.xaiApiKey,
-                geminiApiKey: opts.geminiApiKey,
-                openrouterApiKey: opts.openrouterApiKey,
-                xaiBaseUrl: opts.xaiBaseUrl,
-                budget: budgetProfile,
-              },
-              oks.map((r) => ({
-                id: String(r.label),
-                text: r.text as string,
-                citations: Array.isArray(r.citations) ? r.citations.filter((c): c is string => typeof c === "string") : undefined,
-              })),
-              { startedAt: panelT0, outerMs: budgetProfile.panelOuterMs },
-              opts.callerFamily,
-            );
-            const body = recovery_note ? { recovery_note, answer } : { answer };
-            return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }] };
-          } catch (err) {
-            const body = {
-              judge_error: (err as Error).message,
-              ...(recovery_note ? { recovery_note } : {}),
-              results,
-            };
-            return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }] };
-          }
-        }
-      }
-
+      // synthesize is soft-deprecated (no-op): always return raw labeled results.
       const body = recovery_note ? { recovery_note, results } : results;
       return { content: [{ type: "text", text: JSON.stringify(body, null, 2) }] };
     },

@@ -200,26 +200,26 @@ function panelFillPool(existing: Seat[]): string[] {
 }
 
 /**
- * DEFAULT reasoning fill (Proposal A, 2026-12-14):
- * - Seat 1-2 (straightforward): fast, 0-timeout frontier voices (Opus + Muse Wonder).
- * - Seat 3 (contested): Neon for Grok callers; Grok for Google callers (ideological heterogeneity).
- * - Seat 4 (high-stakes): Sol (med).
+ * DEFAULT reasoning fill (2026-12-30 Option A — Opus demoted to 4th):
+ * - Seat 1-2 (straightforward): fast, reliable non-Anthropic voices (Muse Wonder + Neon/Sol).
+ * - Seat 3 (contested): Sol (Grok caller) or Grok (Google caller).
+ * - Seat 4 (high-stakes): Opus (low) as rare 4th-lab fallback.
  *
- *   Grok caller:   opus (low) · muse (low) · neon (low) · sol (med)
- *   Google caller: opus (low) · muse (low) · grok (low) · sol (med)
+ *   Grok caller:   muse (low) · neon (low) · sol (med) · opus (low)
+ *   Google caller: muse (low) · sol (med) · grok (low) · opus (low)
  */
 export const GROK_CALLER_PATTERN = [
-  CLAUDE_OPUS_OPENROUTER_SLUG,
   MUSE_WONDER_OPENROUTER_SLUG,
   GEMINI_PRO_SLUG,
   GPT_SLUG,
+  CLAUDE_OPUS_OPENROUTER_SLUG,
 ];
 
 export const GOOGLE_CALLER_PATTERN = [
-  CLAUDE_OPUS_OPENROUTER_SLUG,
   MUSE_WONDER_OPENROUTER_SLUG,
-  GROK_OPENROUTER_SLUG,
   GPT_SLUG,
+  GROK_OPENROUTER_SLUG,
+  CLAUDE_OPUS_OPENROUTER_SLUG,
 ];
 
 function familyAlreadySeated(existing: Seat[], slug: string): boolean {
@@ -806,7 +806,7 @@ function recordOracleMetrics(
 }
 
 /** Judge model for synthesize:true — whoever is first in line for second
- *  perspectives for the caller family (Grok/Google → Opus).
+ *  perspectives for the caller family (Grok/Google → Muse Wonder).
  *  Unknown callers fall back to gemini-4-neon at low effort. */
 export function synthesizeJudgeSlug(caller: CallerFamily = "unknown"): string {
   if (caller === "unknown") return GEMINI_PRO_SLUG;
