@@ -175,13 +175,20 @@ async function callTool(name, argsObj, timeoutMs = 60_000) {
 const touched = (names) => RUN_ALL || changedFiles.some((f) => names.some((n) => f.endsWith(n)));
 const probes = [];
 
-// Always run a $0 read-only functional probe.
+// Always run $0 read-only functional probes.
 {
   const res = await callTool("memory_list", { limit: 1 }, 15_000);
   if (!Array.isArray(res?.facts) && typeof res?.count !== "number") {
     fail(`memory_list returned unexpected payload`);
   }
   probes.push("memory_list");
+}
+{
+  const res = await callTool("buy_queue", { action: "list" }, 15_000);
+  if (!res?.ok || !Array.isArray(res?.items)) {
+    fail(`buy_queue list returned unexpected payload`);
+  }
+  probes.push("buy_queue");
 }
 
 if (touched(["researchFanout.ts", "modelPins.ts", "geminiCore.ts", "budgetProfile.ts", "timeouts.ts"])) {

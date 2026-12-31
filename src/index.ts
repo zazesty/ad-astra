@@ -16,6 +16,7 @@ import { registerResearchFanout } from "./researchFanout.js";
 import { registerStandingTodoAdd, registerStandingTodoUpdate } from "./standingTodo.js";
 import { registerPersonalMemorySync } from "./personalMemorySync.js";
 import { registerOperatorContext } from "./operatorContext.js";
+import { registerBuyQueue } from "./buyQueue.js";
 import {
   budgetProfileFromUserAgent,
   shortUserAgent,
@@ -128,6 +129,7 @@ export function buildServer(
   registerStandingTodoUpdate(server);
   registerPersonalMemorySync(server);
   registerOperatorContext(server);
+  registerBuyQueue(server);
   registerResearchFanout(server, {
     xaiApiKey: XAI_API_KEY,
     geminiApiKey: GEMINI_API_KEY,

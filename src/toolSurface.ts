@@ -20,6 +20,7 @@ export const MCP_TOOLS = [
   "standing_todo_update",
   "personal_memory_sync",
   "get_operator_context",
+  "buy_queue",
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOLS)[number];
@@ -50,4 +51,5 @@ export const TOOL_ANNOTATIONS: Record<McpToolName, ExpectedToolAnnotations> = {
   standing_todo_update: { readOnlyHint: false, destructiveHint: false },
   personal_memory_sync: { readOnlyHint: false, destructiveHint: true },
   get_operator_context: { readOnlyHint: true, destructiveHint: false },
+  buy_queue: { readOnlyHint: false, destructiveHint: true },
 };
