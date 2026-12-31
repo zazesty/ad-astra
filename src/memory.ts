@@ -107,7 +107,7 @@ function parseFrontmatter(raw: string): { data: Record<string, any>; body: strin
       let key = kv[1];
       let val = kv[2].trim();
       if (val.startsWith('"') && val.endsWith('"')) {
-        val = val.slice(1, -1);
+        val = val.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\');
       }
       if (inMetadata) {
         (data.metadata as any)[key] = val;
@@ -449,6 +449,8 @@ async function retrieveFact(dir: string, id: string): Promise<any> {
           created: fact.created,
           updated: fact.updated,
           version: fact.version,
+          status: fact.status,
+          ...(fact.superseded_by ? { superseded_by: fact.superseded_by } : {}),
           related: fact.related,
           content: fact.content,
           metadata: fact.metadata || undefined,
@@ -510,6 +512,9 @@ export async function upsertFact(dir: string, input: {
   superseded_by?: string;
 }): Promise<MemoryFact> {
   const id = (input.id || input.name).replace(/\.md$/, "");
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(id)) {
+    throw new Error(`Invalid fact id "${id}": must match /^[a-z0-9][a-z0-9_-]*$/`);
+  }
   const filePath = join(dir, `${id}.md`);
 
   const existing = await readFact(filePath);
@@ -521,8 +526,7 @@ export async function upsertFact(dir: string, input: {
   let m;
   const contentForHarvest = input.content || "";
   while ((m = re.exec(contentForHarvest))) {
-    let slug = m[1];
-    if (slug.endsWith(".md")) slug = slug.slice(0, -3);
+    const slug = m[1];
     if (slug !== id && !harvested.includes(slug)) harvested.push(slug);
   }
   const baseRelated = input.related || existing?.related || [];

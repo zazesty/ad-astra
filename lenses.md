@@ -1,6 +1,6 @@
 # Analytical lenses
 
-Frames that steer `ask_grok` / `ask_gemini` via the system prompt. Pass one by
+Frames that steer `ask_panel` via the system prompt. Pass one by
 name in the `lens` parameter (e.g. `lens: "pre-mortem"`). The lens text is
 prepended to the system instruction; an explicit `system` argument is appended
 after it.

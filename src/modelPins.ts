@@ -31,14 +31,13 @@ export const OPENROUTER_AUTO_SLUG = "openrouter/auto-beta";
  * cached-client compatibility and routes it (and `opus`) to Opus low.
  */
 export const CLAUDE_OPUS_OPENROUTER_SLUG = "~anthropic/claude-opus-latest";
-export const CLAUDE_SONNET_OPENROUTER_SLUG = "~anthropic/claude-sonnet-latest";
 
 /**
  * Gemini flash-lite generation (classifier + research_fanout *decompose* only —
  * evidence limbs are pro/grounded, not flash-lite).
  *
- * OpenRouter has no `gemini-flash-lite-latest` alias (the classifier calls OR first).
- * AI Studio does have `gemini-flash-lite-latest`. The pin stays versioned.
+ * OpenRouter has no `gemini-flash-lite-latest` alias (OR fallback uses the versioned pin).
+ * AI Studio does have `gemini-flash-lite-latest` (classifier primary).
  *
  * **Upgrade recipe:** change `GEMINI_FLASH_LITE_VER` only (e.g. `"3.6-flash-lite"`).
  * OR + direct slugs derive from it. Failover is transport-level (OR → AI Studio

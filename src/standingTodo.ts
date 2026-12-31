@@ -1,6 +1,6 @@
 /**
- * standing_todo_add — add-only park of open work for Grok chat.
- * Wraps standing-todos.sh. No list, done, note, or delete.
+ * standing_todo_add & standing_todo_update — park and update open work.
+ * Wraps standing-todos.sh. No list or delete.
  *
  * grok-mcp.service has ProtectHome=read-only, so the unit sets
  * STANDING_TODOS_INPLACE=1 and whitelists only the standing-todos directory

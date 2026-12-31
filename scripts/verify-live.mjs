@@ -72,21 +72,12 @@ if (codeTouched && !SKIP_RESTART_CHECK) {
   const pid = Number(run("systemctl show -p MainPID --value grok-mcp.service").trim());
   if (!pid) fail("grok-mcp.service has no MainPID");
   const procStartMs = statSync(`/proc/${pid}`).ctimeMs;
-  const buildDir = join(ROOT, "build");
-  const newestBuildMs = Math.max(
-    ...readdirSync(buildDir)
-      .filter((f) => f.endsWith(".js"))
-      .map((f) => statSync(join(buildDir, f)).mtimeMs),
-  );
-  // Allow 2s clock/fs slack only if service started after or within build window? No:
-  // service must have started AFTER the source/build was updated, otherwise restart first.
   const latestSrcCommitSec = Number(run("git log -1 --format=%ct -- src/ package.json").trim() || "0");
   if (procStartMs < latestSrcCommitSec * 1000) {
     fail(
       `grok-mcp.service (pid ${pid}) started before latest src/ commit — run: sudo systemctl restart grok-mcp.service`,
     );
   }
-  void newestBuildMs;
 }
 
 // 4. Resolve loopback URL (never print the path).
@@ -187,7 +178,7 @@ const probes = [];
 // Always run a $0 read-only functional probe.
 {
   const res = await callTool("memory_list", { limit: 1 }, 15_000);
-  if (!Array.isArray(res?.items) && typeof res?.count !== "number") {
+  if (!Array.isArray(res?.facts) && typeof res?.count !== "number") {
     fail(`memory_list returned unexpected payload`);
   }
   probes.push("memory_list");
@@ -217,7 +208,6 @@ if (touched(["panel.ts", "oracleClassifier.ts", "oracleEngine.ts", "grokCore.ts"
     {
       prompt: "Reply with OK.",
       specs: [{ model: "grok" }],
-      synthesize: false,
     },
     45_000,
   );

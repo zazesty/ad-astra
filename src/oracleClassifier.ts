@@ -8,17 +8,11 @@
  * fallback when the classifier can't be reached/parsed.
  *
  *   prefilter(prompt)  → regex SEEDS (needs_x / needs_grounding); never decides.
- *   classify(key,p)    → gemini-3.5-flash-lite via OpenRouter, structured JSON.
+ *   classify(key,p)    → gemini-flash-lite-latest direct AI Studio primary,
+ *                        falling back to google/gemini-3.5-flash-lite via OpenRouter.
  *                        THROWS ClassifierError on transport/parse failure so the
  *                        orchestrator can fall back to a prefilter-seeded route
  *                        with degraded:true (spec §2 fail-loud).
- *
- * Transport note: routed through callOpenRouter (the one OR path) — flash-lite is
- * NOT a `-pro` slug, so callOpenRouter attaches no `reasoning` block; the
- * classifier's "minimal thinking" intent is met by the model tier itself rather
- * than an explicit thinking-off token (no verified OR token for that on flash-lite
- * yet, and the effort canon dropped "minimal"). If hot-path latency proves too
- * high later, add a verified reasoning passthrough — do NOT guess a token (400).
  */
 
 import { Type } from "@google/genai";
@@ -30,9 +24,9 @@ import {
 
 export type Difficulty = "trivial" | "simple" | "moderate" | "hard";
 export type Effort = "low" | "medium" | "high";
-// Curated suggestion menu — MUST stay in sync with lenses.md frame names. This is
-// only what the classifier may *suggest*; an explicit `lens` override is still a
-// free string (see [[grok-mcp-lenses]]), so new frames don't have to land here.
+// Curated suggestion menu — subset of lenses.md frame names (`esoteric` is
+// explicit-only and intentionally not auto-suggested). This is only what the
+// classifier may *suggest*; an explicit `lens` override is still a free string.
 export const LENS_NAMES = [
   "default",
   "georgist",
@@ -248,7 +242,7 @@ export async function classify(
   return parseClassification(text);
 }
 
-/** Direct-SDK classify (OR→direct failover leg). Uses @google/genai structured
+/** Direct-SDK classify (primary leg). Uses @google/genai structured
  *  output (responseSchema) so the result still parses via parseClassification.
  *  Returns the raw JSON text; THROWS on transport failure for classify() to bundle. */
 async function classifyDirect(geminiApiKey: string, prompt: string): Promise<string> {

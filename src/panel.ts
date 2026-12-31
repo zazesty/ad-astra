@@ -39,7 +39,6 @@ import {
 import { canStartAttempt, capAttemptMs, mapLimitSettled, remainingMs, seatBudgetMs, withTimeout } from "./timeouts.js";
 import {
   CLAUDE_OPUS_OPENROUTER_SLUG,
-  CLAUDE_SONNET_OPENROUTER_SLUG,
   GPT_OPENROUTER_SLUG,
   GROK_OPENROUTER_SLUG,
 } from "./modelPins.js";

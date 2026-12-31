@@ -27,9 +27,9 @@ import {
 const XAI_API_KEY = process.env.XAI_API_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-// Which transport ask_panel's gemini specs use. Defaults to "direct" (@google/genai
-// SDK) until the OpenRouter BYOK path clears its verification gates; flip to
-// "openrouter" in the env to route Gemini through OpenRouter. Grok routes via OR.
+// Which transport ask_panel's gemini specs use. Code falls back to "direct"
+// (@google/genai SDK) when unset; prod env sets GEMINI_TRANSPORT="openrouter"
+// (both verification gates passed 2026-06-15). Grok routes via OpenRouter.
 const GEMINI_TRANSPORT = process.env.GEMINI_TRANSPORT === "openrouter" ? "openrouter" : "direct";
 const XAI_BASE_URL = "https://api.x.ai/v1";
 const PORT = Number(process.env.PORT ?? 3000);

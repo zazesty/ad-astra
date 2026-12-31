@@ -26,7 +26,7 @@ export async function saveEmbeddings(memoryDir: string, store: EmbeddingsStore):
   // Atomic write: a crash mid-write would otherwise truncate the JSON, and loadEmbeddings
   // swallows the parse error → {} → silent total loss of every vector. tmp + rename avoids that.
   const finalPath = embeddingsPath(memoryDir);
-  const tmpPath = finalPath + ".tmp";
+  const tmpPath = `${finalPath}.tmp.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
   await writeFile(tmpPath, JSON.stringify(store, null, 0) + "\n", "utf8");
   await rename(tmpPath, finalPath);
 }

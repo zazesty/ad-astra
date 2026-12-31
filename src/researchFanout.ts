@@ -3,7 +3,7 @@
  * Spec: /root/research_fanout_spec.md
  *
  * Flow: decompose → route → execute legs (direct cores only) → synthesize.
- * Client-adaptive outer budget (50s chat, 55s Claude, 85s Grok Build); partial return; citation union preserved.
+ * Client-adaptive outer budget (50s chat, 85s Grok Build); partial return; citation union preserved.
  */
 import { z } from "zod";
 import { callGrok, type Grounding } from "./grokCore.js";

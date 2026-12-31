@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 /** One-shot backfill: regenerate MEMORY.md + index.md and optionally embed all facts. */
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { regenerateIndexes, loadAllFacts } from "../build/memory.js";
 import {
   embedFactText,
